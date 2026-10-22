@@ -53,9 +53,14 @@ export class AttachmentsController {
 
   @Get(":attachmentId/download-url")
   @ApiOperation({ summary: "Get secure download URL for attachment" })
-  async getDownloadUrl(@Param("attachmentId") attachmentId: string) {
-    const result =
-      await this.attachmentsService.getAttachmentDownloadUrl(attachmentId);
+  async getDownloadUrl(
+    @Param("attachmentId") attachmentId: string,
+    @CurrentUser("id") userId: string,
+  ) {
+    const result = await this.attachmentsService.getAttachmentDownloadUrl(
+      attachmentId,
+      userId,
+    );
     return {
       message: "Download URL retrieved",
       data: result,

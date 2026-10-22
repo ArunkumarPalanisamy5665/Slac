@@ -22,12 +22,20 @@ import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { TransformResponseInterceptor } from "./common/interceptors/transform-response.interceptor";
 import { GlobalHttpExceptionFilter } from "./common/filters/http-exception.filter";
 
+import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: process.env.NODE_ENV === "test" ? ".env.test" : ".env",
     }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: process.env.NODE_ENV === "test" ? 10000 : 120,
+      },
+    ]),
     PrismaModule,
     HealthModule,
     AuthModule,
@@ -45,6 +53,10 @@ import { GlobalHttpExceptionFilter } from "./common/filters/http-exception.filte
     RealtimeModule,
   ],
   providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,

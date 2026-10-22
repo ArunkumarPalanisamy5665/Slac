@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { v4 as uuidv4 } from "uuid";
@@ -72,12 +73,59 @@ export class AttachmentsService {
     return updated;
   }
 
-  async getAttachmentDownloadUrl(attachmentId: string) {
+  async getAttachmentDownloadUrl(attachmentId: string, userId: string) {
     const attachment = await this.prisma.attachment.findUnique({
       where: { id: attachmentId },
+      include: {
+        message: {
+          select: {
+            channelId: true,
+            conversationId: true,
+          },
+        },
+      },
     });
     if (!attachment || attachment.status !== AttachmentStatus.READY) {
       throw new NotFoundException("Attachment file not found or not ready");
+    }
+
+    // Authorization check
+    if (attachment.uploaderId !== userId) {
+      if (attachment.message?.channelId) {
+        const member = await this.prisma.channelMembership.findUnique({
+          where: {
+            channelId_userId: {
+              channelId: attachment.message.channelId,
+              userId,
+            },
+          },
+        });
+        if (!member) {
+          throw new ForbiddenException(
+            "Not authorized to access this attachment",
+          );
+        }
+      } else if (attachment.message?.conversationId) {
+        const participant = await this.prisma.conversationMembership.findUnique(
+          {
+            where: {
+              conversationId_userId: {
+                conversationId: attachment.message.conversationId,
+                userId,
+              },
+            },
+          },
+        );
+        if (!participant) {
+          throw new ForbiddenException(
+            "Not authorized to access this attachment",
+          );
+        }
+      } else {
+        throw new ForbiddenException(
+          "Not authorized to access this attachment",
+        );
+      }
     }
 
     const downloadUrl = `${this.endpoint}/${attachment.storageBucket}/${attachment.fileKey}`;

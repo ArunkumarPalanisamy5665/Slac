@@ -12,9 +12,12 @@ export class LocationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async shareLocation(userId: string, dto: ShareLocationDto) {
-    if (!dto.channelId && !dto.conversationId) {
+    if (
+      (!dto.channelId && !dto.conversationId) ||
+      (dto.channelId && dto.conversationId)
+    ) {
       throw new BadRequestException(
-        "Must specify either channelId or conversationId to share location",
+        "Must specify exactly one of channelId or conversationId to share location",
       );
     }
 

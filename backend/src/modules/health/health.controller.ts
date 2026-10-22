@@ -1,10 +1,12 @@
 import { Controller, Get, HttpStatus, Res } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { Response } from "express";
+import { SkipThrottle } from "@nestjs/throttler";
 import { PrismaService } from "../../database/prisma.service";
 import { Public } from "../../common/decorators/public.decorator";
 
 @ApiTags("Health")
+@SkipThrottle()
 @Controller("health")
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}

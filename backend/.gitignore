@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Compilation
+dist/
+
+# Test coverage
+coverage/
+
+# Environment files
+.env
+.env.test
+.env.local
+*.env
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/
