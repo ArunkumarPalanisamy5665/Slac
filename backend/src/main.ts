@@ -2,6 +2,7 @@ import { NestFactory } from "@nestjs/core";
 import { ValidationPipe, Logger } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 const cookieParser = require("cookie-parser");
+import helmet from "helmet";
 import { AppModule } from "./app.module";
 import { RedisIoAdapter } from "./modules/realtime/adapters/redis-io.adapter";
 
@@ -13,6 +14,9 @@ async function bootstrap() {
 
   // Enable graceful shutdown
   app.enableShutdownHooks();
+
+  // Security headers (HSTS, X-Frame-Options, NoSniff, etc.)
+  app.use(helmet({ contentSecurityPolicy: false }));
 
   // Distributed Socket.IO Redis Adapter (if configured)
   const redisUrl = process.env.REDIS_URL;
