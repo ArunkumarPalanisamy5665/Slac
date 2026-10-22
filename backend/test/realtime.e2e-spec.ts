@@ -111,4 +111,75 @@ describe("Realtime Socket.IO Gateway E2E", () => {
       });
     });
   });
+
+  it("Socket subscriber should receive message:new when message is sent via REST API", (done) => {
+    const socket = io(`http://localhost:${port}`, {
+      auth: { token },
+      transports: ["websocket"],
+    });
+
+    socket.on("connect", () => {
+      socket.emit("channel:join", { channelId }, (joinAck: any) => {
+        expect(joinAck.success).toBe(true);
+
+        socket.on("message:new", (msg: any) => {
+          expect(msg.content).toBe("Hello from REST API!");
+          expect(msg.channelId).toBe(channelId);
+          socket.close();
+          done();
+        });
+
+        // Trigger REST message post
+        request(app.getHttpServer())
+          .post(`/api/v1/channels/${channelId}/messages`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({
+            content: "Hello from REST API!",
+            clientMessageId: "rest-broadcast-test-1",
+          })
+          .expect(201)
+          .then();
+      });
+    });
+  });
+
+  it("Socket subscriber should receive message:updated when message is edited via REST", (done) => {
+    const socket = io(`http://localhost:${port}`, {
+      auth: { token },
+      transports: ["websocket"],
+    });
+
+    socket.on("connect", () => {
+      socket.emit("channel:join", { channelId }, async (joinAck: any) => {
+        expect(joinAck.success).toBe(true);
+
+        // Create message first
+        const createRes = await request(app.getHttpServer())
+          .post(`/api/v1/channels/${channelId}/messages`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({
+            content: "Original text before edit",
+            clientMessageId: "pre-edit-1",
+          })
+          .expect(201);
+
+        const msgId = createRes.body.data.id;
+
+        socket.on("message:updated", (payload: any) => {
+          expect(payload.id).toBe(msgId);
+          expect(payload.content).toBe("Updated text via REST edit");
+          socket.close();
+          done();
+        });
+
+        await request(app.getHttpServer())
+          .patch(`/api/v1/messages/${msgId}`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({
+            content: "Updated text via REST edit",
+          })
+          .expect(200);
+      });
+    });
+  });
 });

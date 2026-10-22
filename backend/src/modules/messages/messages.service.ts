@@ -3,9 +3,16 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from "@nestjs/common";
-import { MessageType, WorkspaceRole, ChannelRole } from "@prisma/client";
+import {
+  MessageType,
+  WorkspaceRole,
+  ChannelRole,
+  ChannelType,
+} from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
+import { RealtimeGateway } from "../realtime/realtime.gateway";
 import {
   SendMessageDto,
   EditMessageDto,
@@ -15,7 +22,10 @@ import {
 
 @Injectable()
 export class MessagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly realtimeGateway?: RealtimeGateway,
+  ) {}
 
   async sendChannelMessage(
     channelId: string,
@@ -89,6 +99,12 @@ export class MessagesService {
       },
     });
 
+    if (this.realtimeGateway?.server) {
+      this.realtimeGateway.server
+        .to(`channel:${channelId}`)
+        .emit("message:new", message);
+    }
+
     return message;
   }
 
@@ -158,6 +174,12 @@ export class MessagesService {
       }),
     ]);
 
+    if (this.realtimeGateway?.server) {
+      this.realtimeGateway.server
+        .to(`conversation:${conversationId}`)
+        .emit("message:new", message);
+    }
+
     return message;
   }
 
@@ -167,7 +189,7 @@ export class MessagesService {
     cursor?: string,
     limit = 50,
   ) {
-    // Verify membership
+    // Verify membership or public channel access in same workspace
     const membership = await this.prisma.channelMembership.findUnique({
       where: {
         channelId_userId: {
@@ -177,9 +199,29 @@ export class MessagesService {
       },
     });
     if (!membership) {
-      throw new ForbiddenException(
-        "You must be a member of this channel to read messages",
-      );
+      const channel = await this.prisma.channel.findUnique({
+        where: { id: channelId },
+        select: { workspaceId: true, type: true },
+      });
+      if (channel && channel.type === ChannelType.PUBLIC) {
+        const wsMember = await this.prisma.workspaceMembership.findUnique({
+          where: {
+            workspaceId_userId: {
+              workspaceId: channel.workspaceId,
+              userId,
+            },
+          },
+        });
+        if (!wsMember) {
+          throw new ForbiddenException(
+            "You must be a member of this workspace to read messages",
+          );
+        }
+      } else {
+        throw new ForbiddenException(
+          "You must be a member of this channel to read messages",
+        );
+      }
     }
 
     const messages = await this.prisma.message.findMany({
@@ -302,6 +344,17 @@ export class MessagesService {
       },
     });
 
+    if (this.realtimeGateway?.server) {
+      const room = updated.channelId
+        ? `channel:${updated.channelId}`
+        : `conversation:${updated.conversationId}`;
+      this.realtimeGateway.server.to(room).emit("message:updated", {
+        id: updated.id,
+        content: updated.content,
+        editedAt: updated.editedAt?.toISOString(),
+      });
+    }
+
     return updated;
   }
 
@@ -348,6 +401,16 @@ export class MessagesService {
       },
     });
 
+    if (this.realtimeGateway?.server) {
+      const room = message.channelId
+        ? `channel:${message.channelId}`
+        : `conversation:${message.conversationId}`;
+      this.realtimeGateway.server.to(room).emit("message:deleted", {
+        id: messageId,
+        deletedAt: new Date().toISOString(),
+      });
+    }
+
     return { deleted: true };
   }
 
@@ -375,6 +438,18 @@ export class MessagesService {
       update: {},
     });
 
+    if (this.realtimeGateway?.server) {
+      const room = message.channelId
+        ? `channel:${message.channelId}`
+        : `conversation:${message.conversationId}`;
+      this.realtimeGateway.server.to(room).emit("message:reaction", {
+        messageId,
+        userId,
+        emoji: dto.emoji,
+        action: "ADDED",
+      });
+    }
+
     return reaction;
   }
 
@@ -386,6 +461,24 @@ export class MessagesService {
         emoji,
       },
     });
+
+    if (this.realtimeGateway?.server) {
+      const msg = await this.prisma.message.findUnique({
+        where: { id: messageId },
+        select: { channelId: true, conversationId: true },
+      });
+      if (msg) {
+        const room = msg.channelId
+          ? `channel:${msg.channelId}`
+          : `conversation:${msg.conversationId}`;
+        this.realtimeGateway.server.to(room).emit("message:reaction", {
+          messageId,
+          userId,
+          emoji,
+          action: "REMOVED",
+        });
+      }
+    }
 
     return { removed: true };
   }

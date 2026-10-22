@@ -2,14 +2,19 @@ import {
   Injectable,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from "@nestjs/common";
 import { MessageType } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
+import { RealtimeGateway } from "../realtime/realtime.gateway";
 import { ShareLocationDto, NearbyDiscoveryOptInDto } from "./dto/location.dto";
 
 @Injectable()
 export class LocationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly realtimeGateway?: RealtimeGateway,
+  ) {}
 
   async shareLocation(userId: string, dto: ShareLocationDto) {
     if (
@@ -77,11 +82,26 @@ export class LocationsService {
         },
       });
 
-      return {
-        ...msg,
-        locationShare: location,
-      };
+      const fullMessage = await tx.message.findUnique({
+        where: { id: msg.id },
+        include: {
+          author: {
+            select: { id: true, displayName: true, avatarUrl: true },
+          },
+          locationShare: true,
+          reactions: true,
+        },
+      });
+
+      return fullMessage!;
     });
+
+    if (this.realtimeGateway?.server) {
+      const room = dto.channelId
+        ? `channel:${dto.channelId}`
+        : `conversation:${dto.conversationId}`;
+      this.realtimeGateway.server.to(room).emit("message:new", message);
+    }
 
     return message;
   }
