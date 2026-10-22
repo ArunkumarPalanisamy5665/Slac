@@ -187,7 +187,6 @@ export class AttachmentsService {
           Bucket: this.bucket,
           Key: fileKey,
           ContentType: dto.mimeType,
-          ContentLength: dto.fileSize,
         });
         uploadUrl = await getSignedUrl(this.s3Client, command, {
           expiresIn: expiresInSeconds,

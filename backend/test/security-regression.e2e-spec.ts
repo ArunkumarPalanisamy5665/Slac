@@ -142,6 +142,13 @@ describe("Security & Authorization Regression E2E", () => {
         messageId: msg.body.data.id,
       });
     privateAttachmentId = att.body.data.attachmentId;
+    if (att.body.data?.uploadUrl) {
+      await fetch(att.body.data.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "application/pdf" },
+        body: "Classified secret content",
+      });
+    }
 
     await request(app.getHttpServer())
       .post(`/api/v1/attachments/${privateAttachmentId}/complete`)
