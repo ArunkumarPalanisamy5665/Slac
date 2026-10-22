@@ -25,8 +25,8 @@ This audit conducted an exhaustive, code-level, and execution-verified inspectio
    - **Fix**: Replaced the check with an atomic compare-and-swap SQL update (`prisma.refreshToken.updateMany({ where: { id: storedToken.id, isRevoked: false }, data: { isRevoked: true } })`). If `count === 0`, concurrent reuse is detected, revoking the family tree and returning 401.
    - **Verification**: Regression test confirms that under concurrent requests, exactly one succeeds and subsequent/concurrent requests fail with 401 without 500 server crashes.
 4. **Complete Regression Test Suite**:
-   - **Unit Tests**: 3 suites, 10 tests passed (100%).
-   - **End-to-End & Security Regression Tests**: 5 suites, 45 tests passed (expanded from 23 to 45).
+   - **Unit Tests**: 6 suites, 21 tests passed (100%).
+   - **End-to-End & Security Regression Tests**: 5 suites, 48 tests passed (expanded to 48).
 5. **Clean Load Testing**:
    - Multi-scenario benchmark executed with 0 errors across health probes (3,703 ops/sec), authenticated DB writes/reads (1,204 ops/sec), and concurrent Socket.IO idempotency submissions (1,666 ops/sec).
    - Benchmark script now features an automated cleanup routine that safely removes only benchmark-generated accounts and cascades, leaving seed data untouched.
@@ -215,8 +215,8 @@ The load test script tracks all benchmark accounts created during the test run (
 
 | Command | Scope | Result | Details |
 | :--- | :--- | :--- | :--- |
-| `npm test` | Unit Tests | **PASS** | 3 suites, 10 passed, 0 failed (2.69s) |
-| `npm run test:e2e` | End-to-End & Security Regression | **PASS** | 5 suites, 45 passed, 0 failed (4.00s) |
+| `npm test` | Unit Tests | **PASS** | 6 suites, 21 passed, 0 failed (8.4s) |
+| `npm run test:e2e` | End-to-End & Security Regression | **PASS** | 5 suites, 48 passed, 0 failed (4.5s) |
 | `npm run test:load` | Load & Performance Suite | **PASS** | 500 operations, 0 errors, auto-cleanup verified |
 | `npx tsc --noEmit` | Strict TypeScript Checks | **PASS** | 0 errors |
 | `npm run lint` | ESLint 9 Checks | **PASS** | 0 errors, 0 warnings |
