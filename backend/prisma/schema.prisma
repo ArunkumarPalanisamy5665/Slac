@@ -1,0 +1,406 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  GUEST
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum ChannelType {
+  PUBLIC
+  PRIVATE
+}
+
+enum ChannelRole {
+  ADMIN
+  MEMBER
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+}
+
+enum GroupRole {
+  ADMIN
+  MEMBER
+}
+
+enum MessageType {
+  TEXT
+  LOCATION
+  ATTACHMENT
+  SYSTEM
+}
+
+enum AttachmentStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+enum DevicePlatform {
+  WEB
+  ANDROID
+  IOS
+}
+
+enum NotificationType {
+  DIRECT_MESSAGE
+  CHANNEL_MENTION
+  INVITATION
+  MEMBERSHIP_CHANGE
+  SYSTEM
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  passwordHash     String
+  displayName      String
+  avatarUrl        String?
+  statusText       String?
+  isDeactivated    Boolean   @default(false)
+  emailVerified    Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  refreshTokens          RefreshToken[]
+  passwordResetTokens    PasswordResetToken[]
+  workspaceMemberships   WorkspaceMembership[]
+  ownedWorkspaces        Workspace[]             @relation("WorkspaceOwner")
+  sentInvitations        WorkspaceInvitation[]   @relation("InvitedBy")
+  channelMemberships     ChannelMembership[]
+  createdChannels        Channel[]               @relation("ChannelCreator")
+  conversationMemberships ConversationMembership[]
+  createdConversations   Conversation[]          @relation("ConversationCreator")
+  sentMessages           Message[]               @relation("MessageAuthor")
+  messageReactions       MessageReaction[]
+  readReceipts           ReadReceipt[]
+  locationShares         LocationShare[]
+  uploadedAttachments    Attachment[]
+  deviceTokens           DeviceToken[]
+  notifications          Notification[]
+  auditLogs              AuditLog[]              @relation("AuditActor")
+  privacySetting         PrivacySetting?
+  notificationPreference NotificationPreference?
+
+  @@index([email])
+}
+
+model RefreshToken {
+  id         String   @id @default(uuid())
+  tokenHash  String   @unique
+  familyId   String
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceInfo String?
+  isRevoked  Boolean  @default(false)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([familyId])
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isUsed    Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Workspace {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  iconUrl     String?
+  ownerId     String
+  owner       User     @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  isArchived  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members       WorkspaceMembership[]
+  invitations   WorkspaceInvitation[]
+  channels      Channel[]
+  conversations Conversation[]
+  auditLogs     AuditLog[]
+
+  @@index([slug])
+}
+
+model WorkspaceMembership {
+  id          String        @id @default(uuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceRole @default(MEMBER)
+  joinedAt    DateTime      @default(now())
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@index([workspaceId])
+}
+
+model WorkspaceInvitation {
+  id          String           @id @default(uuid())
+  workspaceId String
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  inviterId   String
+  inviter     User             @relation("InvitedBy", fields: [inviterId], references: [id], onDelete: Cascade)
+  email       String
+  tokenHash   String           @unique
+  role        WorkspaceRole    @default(MEMBER)
+  status      InvitationStatus @default(PENDING)
+  expiresAt   DateTime
+  createdAt   DateTime         @default(now())
+
+  @@index([workspaceId])
+  @@index([email])
+}
+
+model Channel {
+  id          String      @id @default(uuid())
+  workspaceId String
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  topic       String?
+  type        ChannelType @default(PUBLIC)
+  creatorId   String
+  creator     User        @relation("ChannelCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  isArchived  Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  members      ChannelMembership[]
+  messages     Message[]
+  readReceipts ReadReceipt[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+}
+
+model ChannelMembership {
+  id        String      @id @default(uuid())
+  channelId String
+  channel   Channel     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      ChannelRole @default(MEMBER)
+  joinedAt  DateTime    @default(now())
+
+  @@unique([channelId, userId])
+  @@index([userId])
+  @@index([channelId])
+}
+
+model Conversation {
+  id          String           @id @default(uuid())
+  workspaceId String
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  type        ConversationType @default(DIRECT)
+  name        String?
+  creatorId   String
+  creator     User             @relation("ConversationCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  participants ConversationMembership[]
+  messages     Message[]
+  readReceipts ReadReceipt[]
+
+  @@index([workspaceId])
+}
+
+model ConversationMembership {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           GroupRole    @default(MEMBER)
+  joinedAt       DateTime     @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@index([conversationId])
+}
+
+model Message {
+  id              String       @id @default(uuid())
+  content         String
+  authorId        String
+  author          User         @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  channelId       String?
+  channel         Channel?     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  conversationId  String?
+  conversation    Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  clientMessageId String?
+  type            MessageType  @default(TEXT)
+  isEdited        Boolean      @default(false)
+  editedAt        DateTime?
+  deletedAt       DateTime?
+  replyToId       String?
+  replyTo         Message?     @relation("ThreadReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now())
+
+  replies       Message[]         @relation("ThreadReplies")
+  reactions     MessageReaction[]
+  locationShare LocationShare?
+  attachments   Attachment[]
+
+  @@index([channelId, createdAt])
+  @@index([conversationId, createdAt])
+  @@index([clientMessageId])
+  @@index([replyToId])
+}
+
+model MessageReaction {
+  id        String   @id @default(uuid())
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emoji     String
+  createdAt DateTime @default(now())
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+}
+
+model ReadReceipt {
+  id                String        @id @default(uuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channelId         String?
+  channel           Channel?      @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  conversationId    String?
+  conversation      Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  lastReadMessageId String
+  lastReadAt        DateTime      @default(now())
+
+  @@unique([userId, channelId])
+  @@unique([userId, conversationId])
+  @@index([userId])
+}
+
+model LocationShare {
+  id        String    @id @default(uuid())
+  messageId String    @unique
+  message   Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  latitude  Float
+  longitude Float
+  label     String?
+  accuracy  Float?
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Attachment {
+  id            String           @id @default(uuid())
+  messageId     String?
+  message       Message?         @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  uploaderId    String
+  uploader      User             @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  fileName      String
+  fileSize      Int
+  mimeType      String
+  fileKey       String           @unique
+  storageBucket String
+  status        AttachmentStatus @default(PENDING)
+  createdAt     DateTime         @default(now())
+
+  @@index([uploaderId])
+  @@index([messageId])
+}
+
+model DeviceToken {
+  id           String         @id @default(uuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token        String         @unique
+  platform     DevicePlatform @default(WEB)
+  lastActiveAt DateTime       @default(now())
+  createdAt    DateTime       @default(now())
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType @default(SYSTEM)
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+}
+
+model NotificationPreference {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enablePush  Boolean  @default(true)
+  enableEmail Boolean  @default(true)
+  dndEnabled  Boolean  @default(false)
+  dndStart    String?
+  dndEnd      String?
+}
+
+model PrivacySetting {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  showOnlinePresence   Boolean  @default(true)
+  showLastSeen         Boolean  @default(true)
+  showReadReceipts     Boolean  @default(true)
+  allowNearbyDiscovery Boolean  @default(false)
+}
+
+model AuditLog {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actorId     String
+  actor       User      @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  action      String
+  targetId    String?
+  targetType  String?
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([actorId])
+}

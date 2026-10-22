@@ -1,0 +1,103 @@
+import {
+  Injectable,
+  BadRequestException,
+  ForbiddenException,
+} from "@nestjs/common";
+import { MessageType } from "@prisma/client";
+import { PrismaService } from "../../database/prisma.service";
+import { ShareLocationDto, NearbyDiscoveryOptInDto } from "./dto/location.dto";
+
+@Injectable()
+export class LocationsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async shareLocation(userId: string, dto: ShareLocationDto) {
+    if (!dto.channelId && !dto.conversationId) {
+      throw new BadRequestException(
+        "Must specify either channelId or conversationId to share location",
+      );
+    }
+
+    if (dto.channelId) {
+      const channelMember = await this.prisma.channelMembership.findUnique({
+        where: {
+          channelId_userId: {
+            channelId: dto.channelId,
+            userId,
+          },
+        },
+      });
+      if (!channelMember) {
+        throw new ForbiddenException(
+          "You must be a member of this channel to share location",
+        );
+      }
+    }
+
+    if (dto.conversationId) {
+      const participant = await this.prisma.conversationMembership.findUnique({
+        where: {
+          conversationId_userId: {
+            conversationId: dto.conversationId,
+            userId,
+          },
+        },
+      });
+      if (!participant) {
+        throw new ForbiddenException(
+          "You are not a participant in this conversation",
+        );
+      }
+    }
+
+    const message = await this.prisma.$transaction(async (tx) => {
+      const msg = await tx.message.create({
+        data: {
+          authorId: userId,
+          channelId: dto.channelId,
+          conversationId: dto.conversationId,
+          content: dto.label
+            ? `Shared location: ${dto.label}`
+            : `Shared location (${dto.latitude.toFixed(4)}, ${dto.longitude.toFixed(4)})`,
+          type: MessageType.LOCATION,
+        },
+      });
+
+      const location = await tx.locationShare.create({
+        data: {
+          messageId: msg.id,
+          userId,
+          latitude: dto.latitude,
+          longitude: dto.longitude,
+          label: dto.label,
+          accuracy: dto.accuracy,
+        },
+      });
+
+      return {
+        ...msg,
+        locationShare: location,
+      };
+    });
+
+    return message;
+  }
+
+  async setNearbyDiscovery(userId: string, dto: NearbyDiscoveryOptInDto) {
+    const updated = await this.prisma.privacySetting.upsert({
+      where: { userId },
+      create: {
+        userId,
+        allowNearbyDiscovery: dto.enabled,
+      },
+      update: {
+        allowNearbyDiscovery: dto.enabled,
+      },
+    });
+
+    return {
+      nearbyDiscoveryEnabled: updated.allowNearbyDiscovery,
+      radiusKm: dto.radiusKm || 5,
+    };
+  }
+}

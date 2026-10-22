@@ -1,0 +1,245 @@
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  ConflictException,
+  ForbiddenException,
+} from "@nestjs/common";
+import * as crypto from "crypto";
+import { v4 as uuidv4 } from "uuid";
+import { WorkspaceRole, InvitationStatus, ChannelRole } from "@prisma/client";
+import { PrismaService } from "../../database/prisma.service";
+import { CreateInvitationDto } from "./dto/invitation.dto";
+
+const INVITATION_EXPIRY_DAYS = 7;
+
+@Injectable()
+export class InvitationsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private hashToken(token: string): string {
+    return crypto.createHash("sha256").update(token).digest("hex");
+  }
+
+  async createInvitation(
+    workspaceId: string,
+    inviterId: string,
+    dto: CreateInvitationDto,
+  ) {
+    const email = dto.email.toLowerCase().trim();
+
+    // Check if target user is already a member
+    const existingMember = await this.prisma.workspaceMembership.findFirst({
+      where: {
+        workspaceId,
+        user: { email },
+      },
+    });
+    if (existingMember) {
+      throw new ConflictException("User is already a member of this workspace");
+    }
+
+    const rawToken = uuidv4() + "-" + crypto.randomBytes(32).toString("hex");
+    const tokenHash = this.hashToken(rawToken);
+    const expiresAt = new Date(
+      Date.now() + INVITATION_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
+    );
+
+    const invitation = await this.prisma.workspaceInvitation.create({
+      data: {
+        workspaceId,
+        inviterId,
+        email,
+        tokenHash,
+        role: dto.role || WorkspaceRole.MEMBER,
+        expiresAt,
+        status: InvitationStatus.PENDING,
+      },
+      include: {
+        workspace: {
+          select: { id: true, name: true, slug: true },
+        },
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        workspaceId,
+        actorId: inviterId,
+        action: "INVITATION_CREATE",
+        targetId: invitation.id,
+        targetType: "INVITATION",
+        metadata: { email, role: invitation.role },
+      },
+    });
+
+    return {
+      id: invitation.id,
+      email: invitation.email,
+      role: invitation.role,
+      expiresAt: invitation.expiresAt,
+      token: rawToken, // Expose token to client for invite link creation
+    };
+  }
+
+  async listWorkspaceInvitations(workspaceId: string) {
+    const invitations = await this.prisma.workspaceInvitation.findMany({
+      where: {
+        workspaceId,
+        status: InvitationStatus.PENDING,
+        expiresAt: { gt: new Date() },
+      },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        expiresAt: true,
+        inviter: {
+          select: { id: true, displayName: true, email: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return invitations;
+  }
+
+  async revokeInvitation(
+    workspaceId: string,
+    actorId: string,
+    invitationId: string,
+  ) {
+    const invitation = await this.prisma.workspaceInvitation.findUnique({
+      where: { id: invitationId },
+    });
+    if (!invitation || invitation.workspaceId !== workspaceId) {
+      throw new NotFoundException("Invitation not found");
+    }
+
+    const updated = await this.prisma.workspaceInvitation.update({
+      where: { id: invitationId },
+      data: { status: InvitationStatus.REVOKED },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        workspaceId,
+        actorId,
+        action: "INVITATION_REVOKE",
+        targetId: invitationId,
+        targetType: "INVITATION",
+      },
+    });
+
+    return { revoked: true };
+  }
+
+  async acceptInvitation(userId: string, rawToken: string) {
+    const tokenHash = this.hashToken(rawToken);
+    const invitation = await this.prisma.workspaceInvitation.findUnique({
+      where: { tokenHash },
+      include: {
+        workspace: {
+          select: { id: true, name: true, slug: true, isArchived: true },
+        },
+      },
+    });
+
+    if (!invitation) {
+      throw new NotFoundException("Invalid invitation token");
+    }
+
+    if (invitation.status !== InvitationStatus.PENDING) {
+      throw new BadRequestException(
+        `Invitation is no longer active (status: ${invitation.status})`,
+      );
+    }
+
+    if (new Date() > invitation.expiresAt) {
+      await this.prisma.workspaceInvitation.update({
+        where: { id: invitation.id },
+        data: { status: InvitationStatus.EXPIRED },
+      });
+      throw new BadRequestException("Invitation has expired");
+    }
+
+    if (invitation.workspace.isArchived) {
+      throw new BadRequestException("Cannot join an archived workspace");
+    }
+
+    // Check if user already joined
+    const existing = await this.prisma.workspaceMembership.findUnique({
+      where: {
+        workspaceId_userId: {
+          workspaceId: invitation.workspaceId,
+          userId,
+        },
+      },
+    });
+    if (existing) {
+      throw new ConflictException("You are already a member of this workspace");
+    }
+
+    const membership = await this.prisma.$transaction(async (tx) => {
+      // 1. Create workspace membership
+      const newMembership = await tx.workspaceMembership.create({
+        data: {
+          workspaceId: invitation.workspaceId,
+          userId,
+          role: invitation.role,
+        },
+      });
+
+      // 2. Mark invitation as accepted
+      await tx.workspaceInvitation.update({
+        where: { id: invitation.id },
+        data: { status: InvitationStatus.ACCEPTED },
+      });
+
+      // 3. Automatically join user into the general public channel if it exists
+      const generalChannel = await tx.channel.findFirst({
+        where: {
+          workspaceId: invitation.workspaceId,
+          name: "general",
+        },
+      });
+
+      if (generalChannel) {
+        await tx.channelMembership.upsert({
+          where: {
+            channelId_userId: {
+              channelId: generalChannel.id,
+              userId,
+            },
+          },
+          create: {
+            channelId: generalChannel.id,
+            userId,
+            role: ChannelRole.MEMBER,
+          },
+          update: {},
+        });
+      }
+
+      // 4. Create audit log
+      await tx.auditLog.create({
+        data: {
+          workspaceId: invitation.workspaceId,
+          actorId: userId,
+          action: "INVITATION_ACCEPT",
+          targetId: invitation.id,
+          targetType: "INVITATION",
+        },
+      });
+
+      return newMembership;
+    });
+
+    return {
+      workspace: invitation.workspace,
+      role: membership.role,
+      joinedAt: membership.joinedAt,
+    };
+  }
+}
