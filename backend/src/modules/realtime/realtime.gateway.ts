@@ -119,20 +119,31 @@ export class RealtimeGateway
   async handleDisconnect(client: AuthenticatedSocket) {
     const user = client.data?.user;
     if (user) {
-      const memberships = await this.prisma.workspaceMembership.findMany({
-        where: { userId: user.id },
-        select: { workspaceId: true },
-      });
+      // Check if user has other active device sockets in user room
+      const activeSockets = await this.server
+        .in(`user:${user.id}`)
+        .fetchSockets();
 
-      for (const m of memberships) {
-        this.server.to(`workspace:${m.workspaceId}`).emit("presence:changed", {
-          userId: user.id,
-          status: "OFFLINE",
-          lastSeenAt: new Date().toISOString(),
+      // Only broadcast OFFLINE if zero active device connections remain
+      if (activeSockets.length === 0) {
+        const memberships = await this.prisma.workspaceMembership.findMany({
+          where: { userId: user.id },
+          select: { workspaceId: true },
         });
+
+        for (const m of memberships) {
+          this.server
+            .to(`workspace:${m.workspaceId}`)
+            .emit("presence:changed", {
+              userId: user.id,
+              status: "OFFLINE",
+              lastSeenAt: new Date().toISOString(),
+            });
+        }
       }
+
       this.logger.log(
-        `Socket disconnected: ${user.displayName} (${client.id})`,
+        `Socket disconnected: ${user.displayName} (${client.id}) [Active devices: ${activeSockets.length}]`,
       );
     }
   }

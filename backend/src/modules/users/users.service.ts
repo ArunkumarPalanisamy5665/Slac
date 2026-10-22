@@ -114,6 +114,9 @@ export class UsersService {
         where: { userId },
         data: { isRevoked: true },
       });
+      await tx.deviceToken.deleteMany({
+        where: { userId },
+      });
     });
     return { deactivated: true };
   }

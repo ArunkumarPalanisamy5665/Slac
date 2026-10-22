@@ -20,6 +20,9 @@ import {
   ResetPasswordDto,
 } from "./dto/password-reset.dto";
 
+import { EmailService } from "../email/email.service";
+import { Optional } from "@nestjs/common";
+
 const SALT_ROUNDS = 10;
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
 const REFRESH_COOKIE_NAME = "slac_refresh_token";
@@ -30,6 +33,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    @Optional() private readonly emailService?: EmailService,
   ) {}
 
   private hashToken(token: string): string {
@@ -261,6 +265,12 @@ export class AuthService {
         expiresAt,
       },
     });
+
+    if (this.emailService) {
+      this.emailService
+        .sendPasswordResetEmail(user.email, rawToken)
+        .catch(() => {});
+    }
 
     return {
       message:

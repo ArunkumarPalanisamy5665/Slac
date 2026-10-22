@@ -32,4 +32,14 @@ export class RequestUploadDto {
   @IsOptional()
   @IsString()
   messageId?: string;
+
+  @ApiPropertyOptional({ example: "uuid-of-channel" })
+  @IsOptional()
+  @IsString()
+  channelId?: string;
+
+  @ApiPropertyOptional({ example: "uuid-of-conversation" })
+  @IsOptional()
+  @IsString()
+  conversationId?: string;
 }

@@ -118,9 +118,29 @@ export class LocationsService {
       },
     });
 
+    if (!dto.enabled) {
+      // Opt-out prunes expired or temporary location shares
+      await this.prisma.locationShare.deleteMany({
+        where: {
+          userId,
+          expiresAt: { not: null },
+        },
+      });
+    }
+
     return {
       nearbyDiscoveryEnabled: updated.allowNearbyDiscovery,
       radiusKm: dto.radiusKm || 5,
     };
+  }
+
+  async purgeExpiredLocations(): Promise<{ purgedCount: number }> {
+    const now = new Date();
+    const result = await this.prisma.locationShare.deleteMany({
+      where: {
+        expiresAt: { lt: now },
+      },
+    });
+    return { purgedCount: result.count };
   }
 }

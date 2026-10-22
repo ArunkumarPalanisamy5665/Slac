@@ -16,6 +16,7 @@ import { DevicesModule } from "./modules/devices/devices.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { SearchModule } from "./modules/search/search.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
+import { EmailModule } from "./modules/email/email.module";
 
 import { CorrelationIdMiddleware } from "./common/middleware/correlation-id.middleware";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
@@ -39,6 +40,7 @@ import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
       },
     ]),
     PrismaModule,
+    EmailModule,
     HealthModule,
     AuthModule,
     UsersModule,

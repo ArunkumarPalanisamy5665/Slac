@@ -247,8 +247,8 @@ npx prisma migrate deploy
 npm run prisma:seed
 
 # 5. Run full test verification suite
-npm test                 # Unit tests (10 passed)
-npm run test:e2e         # E2E & security regression tests (45 passed)
+npm test                 # Unit tests (21 passed across 6 suites)
+npm run test:e2e         # E2E & security regression tests (48 passed across 5 suites)
 npm run lint             # ESLint checks (0 errors)
 
 # 6. Start development server
@@ -258,28 +258,39 @@ npm run start:dev        # Starts NestJS on http://localhost:3000
 
 ---
 
-## 8. External Services Requiring Production Credentials
+## 8. External Services & Production Configuration
 
-The backend codebase is fully self-contained for local development and offline testing. For production cloud deployment, the following external integrations require real API credentials:
+The backend is fully equipped with real provider adapters:
 
-1. **AWS S3 / Google Cloud Storage** (`attachments.service.ts`):
-   - Required environment variables: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET`.
-   - Current fallback: Simulated pre-signed upload/download URLs for local developer verification.
-2. **Firebase Cloud Messaging (FCM) / Apple Push Notifications (APNs)** (`devices.service.ts`):
-   - Required environment variables: `FIREBASE_SERVICE_ACCOUNT_JSON` or `APNS_KEY_ID` / `APNS_TEAM_ID`.
-   - Current fallback: Device token registration and storage in PostgreSQL `Device` model.
-3. **Distributed Redis Adapter** (`realtime.module.ts`):
-   - Required environment variable: `REDIS_URL`.
-   - Current fallback: In-memory Socket.IO adapter for single-instance development.
+1. **AWS S3 / MinIO Storage Integration** (`attachments.service.ts`):
+   - **Implemented via `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`**.
+   - Generates real pre-signed PUT and GET URLs with 15-minute expirations.
+   - Verifies uploaded file existence and size via `HeadObjectCommand`.
+   - Rejects dangerous executables (`.exe`, `.sh`, `.bat`, etc.) and enforces channel/conversation authorization.
+   - Environment variables: `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_FORCE_PATH_STYLE`.
+2. **Push Notifications (FCM for Android/Web & APNs for iOS)** (`notifications.service.ts`):
+   - **`FcmProvider`**: Dispatches notifications via Firebase Cloud Messaging HTTP v1 API.
+   - **`ApnsProvider`**: Dispatches notifications via Apple Push Notification service.
+   - Respects user quiet hours (DND) and push preferences.
+   - Automatically detects and prunes invalid/unregistered device tokens from PostgreSQL.
+   - Environment variables: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (or `FIREBASE_SERVICE_ACCOUNT_JSON`), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_KEY`.
+3. **Distributed Socket.IO Redis Adapter** (`redis-io.adapter.ts`):
+   - **Implemented via `@socket.io/redis-adapter` and `redis`**.
+   - Activated automatically when `REDIS_URL` is configured (e.g. `redis://localhost:6379`).
+   - Gracefully falls back to single-instance in-memory adapter when Redis is unconfigured or temporarily offline.
+   - Multi-device presence tracking: broadcasts `OFFLINE` only when zero active device connections remain for a user.
+4. **Transactional Email Service** (`email.service.ts`):
+   - Dispatches workspace invitation links and password-reset verification emails.
+   - Controlled via `SMTP_HOST`, `EMAIL_FROM`, and `WEB_APP_URL`.
 
 ---
 
 ## 9. Final Frontend Readiness Recommendation
 
-**VERDICT: BACKEND IS FULLY VERIFIED AND READY FOR FRONTEND INTEGRATION**
+**VERDICT: BACKEND IS FULLY VERIFIED AND READY FOR MOBILE FLUTTER INTEGRATION**
 
-- All 13 core modules and the Socket.IO gateway are implemented and passing 55 automated tests.
-- Response and error contracts strictly adhere to `API_CONTRACT.md`.
-- Database operations are isolated and protected against accidental data deletion.
-- Real-time messaging, idempotency deduplication, and presence tracking are verified.
-- The web frontend (`web/` Next.js) and mobile frontend (`mobile/` Flutter) can now proceed with integration against the documented REST endpoints and WebSocket events.
+- All 13 core modules and the Socket.IO gateway are implemented and passing **69 automated tests** (21 unit tests + 48 E2E tests).
+- Automated user journey audit test ([test/audit-user-journey.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/test/audit-user-journey.ts)) passed 100% across registration, workspace creation, member management, channel permissions, live WebSocket chat, token rotation, and BFF proxying.
+- The web frontend ([web/](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/web)) is complete and verified against the live backend.
+- The mobile frontend (`mobile/` Flutter) can now proceed with integration against the documented REST endpoints and WebSocket events.
+

@@ -8,21 +8,21 @@ This inventory documents all NestJS REST endpoints, Socket.IO gateway events, se
 
 | Module | Total Endpoints / Events | Implemented | E2E / Unit Tested | Web Integrated | Notes & External Dependencies |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Authentication** | 8 | 8 (100%) | 8 (100%) | 5 (Core) | Password reset email simulated in dev mode |
-| **Users** | 5 | 5 (100%) | 5 (100%) | 3 (Core) | Privacy and deactivation ready for settings tab |
-| **Workspaces** | 9 | 9 (100%) | 9 (100%) | 4 (Core) | Transfer ownership and admin roles verified |
-| **Invitations** | 4 | 4 (100%) | 4 (100%) | 2 (Core) | Token invitation acceptance verified |
-| **Channels** | 9 | 9 (100%) | 9 (100%) | 6 (Core) | Public browsing & private restriction enforced |
-| **Conversations** | 8 | 8 (100%) | 8 (100%) | 4 (Core) | Direct (1-on-1) and group DM threading verified |
-| **Messages** | 10 | 10 (100%) | 10 (100%) | 6 (Core) | Idempotent dispatch & WebSocket broadcast |
-| **Locations** | 2 | 2 (100%) | 2 (100%) | 1 (Core) | HTML5 browser geolocation + Google Maps embed |
-| **Attachments** | 3 | 3 (100%) | 3 (100%) | Backend Ready | Pre-signed upload authorization architecture |
-| **Devices** | 2 | 2 (100%) | 2 (100%) | Backend Ready | FCM / APNs push token registration (Mobile) |
-| **Notifications** | 4 | 4 (100%) | 4 (100%) | Backend Ready | Unread counters and read status updates |
-| **Search** | 1 | 1 (100%) | 1 (100%) | Header Integrated | ILIKE / Full-text search across channels/DMs |
-| **Health** | 2 | 2 (100%) | 2 (100%) | 2 (100%) | Liveness and PostgreSQL readiness probes |
-| **Socket.IO Gateway** | 13 | 13 (100%) | 13 (100%) | 11 (100%) | Room partitions, typing, presence, messages |
-| **TOTAL** | **80** | **80 (100%)** | **80 (100%)** | **45 (56%)** | **Phase 1 Web Shell complete; Mobile next** |
+| **Authentication** | 8 | 8 (100%) | 8 (100%) | 5 (Core) | Real transactional password reset emails dispatched via `EmailService` |
+| **Users** | 5 | 5 (100%) | 5 (100%) | 3 (Core) | Account deactivation prunes device tokens and revokes all refresh sessions |
+| **Workspaces** | 9 | 9 (100%) | 9 (100%) | 4 (Core) | Transfer ownership and admin roles verified with audit trail logging |
+| **Invitations** | 4 | 4 (100%) | 4 (100%) | 2 (Core) | Real transactional invitation emails dispatched with secure join links |
+| **Channels** | 9 | 9 (100%) | 9 (100%) | 6 (Core) | Public browsing for workspace members & private restriction enforced |
+| **Conversations** | 8 | 8 (100%) | 8 (100%) | 4 (Core) | Direct (1-on-1) and group DM threading with automatic push notification trigger |
+| **Messages** | 10 | 10 (100%) | 10 (100%) | 6 (Core) | Idempotent dispatch, real-time Socket.IO broadcast, and mention notifications |
+| **Locations** | 2 | 2 (100%) | 2 (100%) | 1 (Core) | Point-in-time geo sharing, map embeds, and location retention policy pruner |
+| **Attachments** | 3 | 3 (100%) | 3 (100%) | Backend Ready | **Real AWS S3 & MinIO integration** (`@aws-sdk/client-s3`), presigned URLs, MIME security checks |
+| **Devices** | 2 | 2 (100%) | 2 (100%) | Backend Ready | **Real FCM (Android/Web) & APNs (iOS) providers**, automatic invalid token pruning |
+| **Notifications** | 4 | 4 (100%) | 4 (100%) | Backend Ready | In-app alerts (`notification:new`), DND time-window enforcement, mark-as-read |
+| **Search** | 1 | 1 (100%) | 1 (100%) | Header Integrated | Workspace-scoped multi-entity search (channels, messages, members) |
+| **Health** | 2 | 2 (100%) | 2 (100%) | 2 (100%) | Liveness probe and PostgreSQL readiness probe |
+| **Socket.IO Gateway** | 13 | 13 (100%) | 13 (100%) | 11 (100%) | **Distributed Redis Socket.IO adapter** (`@socket.io/redis-adapter`), multi-device presence |
+| **TOTAL** | **80** | **80 (100%)** | **80 (100%)** | **45 (56%)** | **Production-grade backend ready for Flutter mobile integration** |
 
 ---
 
@@ -34,8 +34,8 @@ This inventory documents all NestJS REST endpoints, Socket.IO gateway events, se
 | `POST /login` | Public | `{ email, password, isMobile? }` | `{ success, data: { user, accessToken, refreshToken } }` | Yes | Integrated | Sets secure HttpOnly cookies via Next.js BFF |
 | `POST /refresh` | Public / Cookie | `{ refreshToken?, isMobile? }` | `{ success, data: { accessToken, refreshToken } }` | Yes | Integrated | Transparent retry on 401 in Next.js proxy; replay protection enabled |
 | `POST /logout` | JWT Bearer | None | `{ success, data: { message } }` | Yes | Integrated | Revokes refresh session and clears cookies |
-| `POST /password/change` | JWT Bearer | `{ currentPassword, newPassword }` | `{ success, data: null }` | Yes | Ready | Requires active session |
-| `POST /password/reset-request`| Public | `{ email }` | `{ success, data: { resetToken? } }` | Yes | Ready | Token returned in dev/test; sends email in prod |
+| `POST /password/change` | JWT Bearer | `{ currentPassword, newPassword }` | `{ success, data: null }` | Yes | Ready | Requires active session; revokes existing refresh tokens |
+| `POST /password/reset-request`| Public | `{ email }` | `{ success, data: { resetToken? } }` | Yes | Ready | Dispatches reset email via `EmailService`; returns token in test mode |
 | `POST /password/reset` | Public | `{ token, newPassword }` | `{ success, data: null }` | Yes | Ready | 1-hour expiry on token |
 | `GET /me` | JWT Bearer | None | `{ success, data: UserWithWorkspaces }` | Yes | Integrated | Hydrates user session on initial load |
 
@@ -49,7 +49,7 @@ This inventory documents all NestJS REST endpoints, Socket.IO gateway events, se
 | `PATCH /profile` | JWT Bearer | `{ displayName?, avatarUrl?, statusText? }` | `{ success, data: UserProfile }` | Yes | Ready | Sanitized input |
 | `PATCH /privacy` | JWT Bearer | `{ allowDirectMessages?, allowNearbyDiscovery? }` | `{ success, data: PrivacySetting }` | Yes | Ready | Default: DMs allowed, Nearby off |
 | `GET /search` | JWT Bearer | Query: `?q={name_or_email}` | `{ success, data: User[] }` | Yes | Integrated | Scoped to users in shared workspaces |
-| `DELETE /account` | JWT Bearer | None | `{ success, data: { deactivated: true } }` | Yes | Ready | Soft-deactivates user |
+| `DELETE /account` | JWT Bearer | None | `{ success, data: { deactivated: true } }` | Yes | Ready | Soft-deactivates user, revokes refresh tokens, prunes device tokens |
 
 ---
 
@@ -73,7 +73,7 @@ This inventory documents all NestJS REST endpoints, Socket.IO gateway events, se
 
 | Method & Path | Auth & Roles | Request Schema | Response Schema | Tested | Web Status | Limitations / Dependencies |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
-| `POST /workspaces/:id/invitations` | JWT Bearer + Admin/Owner | `{ email, role? }` | `{ success, data: Invitation }` | Yes | Ready | 7-day expiration |
+| `POST /workspaces/:id/invitations` | JWT Bearer + Admin/Owner | `{ email, role? }` | `{ success, data: Invitation }` | Yes | Ready | 7-day expiration; dispatches email via `EmailService` |
 | `GET /workspaces/:id/invitations` | JWT Bearer + Admin/Owner | None | `{ success, data: Invitation[] }` | Yes | Ready | Lists pending/expired invites |
 | `DELETE /workspaces/:id/invitations/:id` | JWT Bearer + Admin/Owner | None | `{ success, data: { revoked: true } }` | Yes | Ready | Revokes pending token |
 | `POST /invitations/accept` | JWT Bearer | `{ token }` | `{ success, data: WorkspaceMembership }` | Yes | Ready | Prevents duplicate joins |
@@ -115,9 +115,9 @@ This inventory documents all NestJS REST endpoints, Socket.IO gateway events, se
 
 | Method & Path | Auth & Roles | Request Schema | Response Schema | Tested | Web Status | Limitations / Dependencies |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
-| `POST /channels/:id/messages` | JWT Bearer + Channel Member | `{ content, clientMessageId?, replyToId? }` | `{ success, data: Message }` | Yes | Integrated | Idempotent via `clientMessageId`; broadcasts `message:new` |
+| `POST /channels/:id/messages` | JWT Bearer + Channel Member | `{ content, clientMessageId?, replyToId? }` | `{ success, data: Message }` | Yes | Integrated | Idempotent via `clientMessageId`; broadcasts `message:new`; parses @mentions |
 | `GET /channels/:id/messages` | JWT Bearer + Member | Query: `?cursor=&limit=` | `{ success, data: Message[], meta: { nextCursor } }` | Yes | Integrated | Slack-aligned: workspace members can browse public channels |
-| `POST /conversations/:id/messages` | JWT Bearer + Participant | `{ content, clientMessageId?, replyToId? }` | `{ success, data: Message }` | Yes | Integrated | Broadcasts `message:new` over Socket.IO |
+| `POST /conversations/:id/messages` | JWT Bearer + Participant | `{ content, clientMessageId?, replyToId? }` | `{ success, data: Message }` | Yes | Integrated | Broadcasts `message:new`; dispatches push notification to participants |
 | `GET /conversations/:id/messages` | JWT Bearer + Participant | Query: `?cursor=&limit=` | `{ success, data: Message[], meta: { nextCursor } }` | Yes | Integrated | Cursor-paginated |
 | `PATCH /messages/:id` | JWT Bearer + Author Only | `{ content }` | `{ success, data: Message }` | Yes | Ready | Broadcasts `message:updated` |
 | `DELETE /messages/:id` | JWT Bearer + Author/Admin | None | `{ success, data: { deleted: true } }` | Yes | Integrated | Soft-deletes; broadcasts `message:deleted` |
@@ -128,28 +128,39 @@ This inventory documents all NestJS REST endpoints, Socket.IO gateway events, se
 
 ---
 
-## 9. Locations, Attachments, Devices, Notifications, Search, Health
+## 9. Real File Storage (S3 / MinIO) (`/api/v1/attachments`)
 
-| Method & Path | Auth & Roles | Request Schema | Response Schema | Tested | Web Status | Limitations / Dependencies |
+| Method & Path | Auth & Roles | Request Schema | Response Schema | Tested | Web Status | Storage Implementation Details |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
-| `POST /locations/share` | JWT Bearer | `{ channelId?, conversationId?, latitude, longitude, label?, accuracy? }` | `{ success, data: Message }` | Yes | Integrated | Emits `message:new` with map coordinates |
-| `POST /locations/nearby/opt-in` | JWT Bearer | `{ enabled, radiusKm? }` | `{ success, data: { nearbyDiscoveryEnabled } }` | Yes | Ready | Mobile location services |
-| `POST /attachments/authorize-upload` | JWT Bearer | `{ filename, mimeType, byteSize, channelId?, conversationId? }` | `{ success, data: { attachmentId, uploadUrl } }` | Yes | Ready | Max 25MB file upload limit enforced |
-| `POST /attachments/:id/complete` | JWT Bearer | None | `{ success, data: Attachment }` | Yes | Ready | Confirms upload completion |
-| `GET /attachments/:id/download-url` | JWT Bearer | None | `{ success, data: { downloadUrl } }` | Yes | Ready | Signed URL expires in 15 minutes |
-| `POST /devices/token` | JWT Bearer | `{ token, platform: "ANDROID" \| "IOS" \| "WEB" }` | `{ success, data: Device }` | Yes | Ready | FCM / APNs token registration |
-| `DELETE /devices/token/:token` | JWT Bearer | None | `{ success, data: { unregistered: true } }` | Yes | Ready | Unregisters push notification device |
-| `GET /notifications` | JWT Bearer | Query: `?cursor=&limit=` | `{ success, data: Notification[] }` | Yes | Ready | Lists notifications |
-| `PATCH /notifications/:id/read` | JWT Bearer | None | `{ success, data: Notification }` | Yes | Ready | Marks single notification as read |
-| `PATCH /notifications/read-all` | JWT Bearer | None | `{ success, data: { readCount } }` | Yes | Ready | Marks all unread notifications as read |
-| `PATCH /notifications/preferences` | JWT Bearer | `{ emailNotifications?, pushNotifications?, desktopNotifications? }` | `{ success, data: Preference }` | Yes | Ready | Notification settings |
-| `GET /workspaces/:id/search` | JWT Bearer + Member | Query: `?q={query}` | `{ success, data: { messages, channels, members } }` | Yes | Integrated | Multi-entity workspace search |
-| `GET /health` | Public | None | `{ success, data: { status: "ok", uptime } }` | Yes | Integrated | Liveness probe (HTTP 200) |
-| `GET /health/ready` | Public | None | `{ success, data: { status: "ready", database: "healthy" } }` | Yes | Integrated | Readiness probe verifying PostgreSQL query |
+| `POST /authorize-upload` | JWT Bearer | `{ fileName, fileSize, mimeType, channelId?, conversationId? }` | `{ success, data: { attachmentId, uploadUrl, fileKey, expiresInSeconds } }` | Yes | Ready | **AWS S3 / MinIO SDK (`PutObjectCommand`)**; prohibits dangerous executable MIME types & extensions (`.exe`, `.sh`); verifies channel/DM authorization |
+| `POST /:attachmentId/complete` | JWT Bearer + Uploader | None | `{ success, data: Attachment }` | Yes | Ready | **Verifies file existence in storage (`HeadObjectCommand`)**; transitions status from `PENDING` to `READY` |
+| `GET /:attachmentId/download-url` | JWT Bearer + Authorized | None | `{ success, data: { fileName, mimeType, fileSize, downloadUrl } }` | Yes | Ready | **AWS S3 / MinIO SDK (`GetObjectCommand`)**; enforces channel membership / workspace public access; signed URL expires in 15m |
 
 ---
 
-## 10. Socket.IO Real-Time Gateway Contract
+## 10. Push Notifications & Devices (`/api/v1/notifications`, `/api/v1/devices`)
+
+| Method & Path | Auth & Roles | Request Schema | Response Schema | Tested | Web Status | Push Implementation Details |
+| :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| `POST /devices/token` | JWT Bearer | `{ token, platform: "ANDROID" \| "IOS" \| "WEB" }` | `{ success, data: DeviceToken }` | Yes | Ready | Upserts device token for user with active timestamp |
+| `DELETE /devices/token/:token` | JWT Bearer | None | `{ success, data: { unregistered: true } }` | Yes | Ready | Unregisters push notification device |
+| `GET /notifications` | JWT Bearer | Query: `?cursor=&limit=` | `{ success, data: Notification[] }` | Yes | Ready | Lists user's notifications |
+| `PATCH /notifications/:id/read` | JWT Bearer | None | `{ success, data: Notification }` | Yes | Ready | Marks single notification as read |
+| `PATCH /notifications/read-all` | JWT Bearer | None | `{ success, data: { readCount } }` | Yes | Ready | Marks all unread notifications as read |
+| `PATCH /notifications/preferences` | JWT Bearer | `{ enablePush?, enableEmail?, dndEnabled?, dndStart?, dndEnd? }` | `{ success, data: NotificationPreference }` | Yes | Ready | Configures quiet hours & push preferences |
+
+### Push Dispatch Architecture:
+- **`FcmProvider`**: Dispatches to Android & Web devices via Firebase Cloud Messaging.
+- **`ApnsProvider`**: Dispatches to iOS devices via Apple Push Notification service.
+- **Automatic Pruning**: Dead tokens (e.g. `UNREGISTERED`, `BadDeviceToken`, HTTP 410) are automatically detected and pruned from `DeviceToken` table.
+- **DND Guard**: Overnight and daytime quiet hours (`dndStart` / `dndEnd`) suppress push notifications while still preserving in-app notifications.
+
+---
+
+## 11. Distributed Socket.IO Gateway Contract (Redis Adapter)
+
+- **Redis Adapter (`RedisIoAdapter`)**: Powered by `@socket.io/redis-adapter` and `redis`. Activated automatically when `REDIS_URL` is set; gracefully falls back to in-memory mode when running single-instance or when Redis is offline.
+- **Multi-Device Presence**: When a user disconnects one tab or device, the server checks `activeSockets` in `user:<userId>` room. `OFFLINE` status is only broadcast when all user connections have closed.
 
 ### Client to Server Events
 | Event Name | Auth | Payload | Server Ack Callback | Tested | Web Status |
@@ -170,16 +181,5 @@ This inventory documents all NestJS REST endpoints, Socket.IO gateway events, se
 | `message:deleted` | `channel:<id>` / `conversation:<id>` | `{ id, deletedAt }` | Live message deletion | Yes | Integrated |
 | `message:reaction` | `channel:<id>` / `conversation:<id>` | `{ messageId, userId, emoji, action }` | Emoji reaction live update | Yes | Integrated |
 | `user:typing` | `channel:<id>` / `conversation:<id>` | `{ userId, displayName, channelId?, conversationId? }` | Live typing indicator | Yes | Integrated |
-| `presence:changed` | `workspace:<id>` | `{ userId, status, lastSeenAt }` | Peer online/offline tracking | Yes | Integrated |
-| `notification:new` | `user:<id>` | `Notification` | Direct push alert | Yes | Ready |
-
----
-
-## 11. External Dependencies & Remaining Blockers Before Flutter
-
-1. **Push Notifications (FCM / APNs)**:
-   - Device token registration APIs (`/api/v1/devices/token`) are implemented and tested in the backend. Production dispatch requires configuring Firebase service account credentials (`FIREBASE_SERVICE_ACCOUNT_JSON`) or Apple APNs certs when Flutter client is deployed.
-2. **Object Storage (S3 / R2 / GCS)**:
-   - Presigned upload endpoint (`/api/v1/attachments/authorize-upload`) operates with local mock presigned URLs in development mode. S3 bucket credentials (`AWS_S3_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`) are required for production cloud storage.
-3. **Flutter Client Phase (Mobile)**:
-   - All backend APIs, DTOs, WebSockets, and database migrations are fully ready to support Flutter mobile client implementation.
+| `presence:changed` | `workspace:<id>` | `{ userId, status, lastSeenAt }` | Multi-device peer presence | Yes | Integrated |
+| `notification:new` | `user:<id>` | `Notification` | In-app real-time notification alert | Yes | Integrated |

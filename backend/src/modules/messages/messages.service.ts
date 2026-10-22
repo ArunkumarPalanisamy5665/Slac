@@ -13,6 +13,7 @@ import {
 } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { RealtimeGateway } from "../realtime/realtime.gateway";
+import { NotificationsService } from "../notifications/notifications.service";
 import {
   SendMessageDto,
   EditMessageDto,
@@ -25,6 +26,7 @@ export class MessagesService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly realtimeGateway?: RealtimeGateway,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   async sendChannelMessage(
@@ -105,6 +107,26 @@ export class MessagesService {
         .emit("message:new", message);
     }
 
+    if (this.notificationsService) {
+      this.prisma.channel
+        .findUnique({
+          where: { id: channelId },
+          select: { name: true, workspaceId: true },
+        })
+        .then((channel) => {
+          if (channel) {
+            this.notificationsService?.dispatchMentionNotifications(
+              channelId,
+              channel.workspaceId,
+              message.author,
+              channel.name,
+              message.content,
+            );
+          }
+        })
+        .catch(() => {});
+    }
+
     return message;
   }
 
@@ -178,6 +200,16 @@ export class MessagesService {
       this.realtimeGateway.server
         .to(`conversation:${conversationId}`)
         .emit("message:new", message);
+    }
+
+    if (this.notificationsService) {
+      this.notificationsService
+        .dispatchConversationMessageNotification(
+          conversationId,
+          message.author,
+          message.content,
+        )
+        .catch(() => {});
     }
 
     return message;

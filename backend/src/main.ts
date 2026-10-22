@@ -3,6 +3,7 @@ import { ValidationPipe, Logger } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 const cookieParser = require("cookie-parser");
 import { AppModule } from "./app.module";
+import { RedisIoAdapter } from "./modules/realtime/adapters/redis-io.adapter";
 
 async function bootstrap() {
   const logger = new Logger("Bootstrap");
@@ -12,6 +13,16 @@ async function bootstrap() {
 
   // Enable graceful shutdown
   app.enableShutdownHooks();
+
+  // Distributed Socket.IO Redis Adapter (if configured)
+  const redisUrl = process.env.REDIS_URL;
+  if (redisUrl) {
+    const redisIoAdapter = new RedisIoAdapter(app);
+    const connected = await redisIoAdapter.connectToRedis(redisUrl);
+    if (connected) {
+      app.useWebSocketAdapter(redisIoAdapter);
+    }
+  }
 
   // Cookie parser for HTTP-only web tokens
   app.use(cookieParser(process.env.COOKIE_SECRET || "slac-cookie-secret"));

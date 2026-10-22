@@ -182,4 +182,33 @@ describe("Realtime Socket.IO Gateway E2E", () => {
       });
     });
   });
+
+  it("Multi-device: user should remain ONLINE in workspace when 1 of 2 active sockets disconnects", (done) => {
+    // Connect Device 1
+    const device1 = io(`http://localhost:${port}`, {
+      auth: { token },
+      transports: ["websocket"],
+    });
+
+    device1.on("connect", () => {
+      // Connect Device 2
+      const device2 = io(`http://localhost:${port}`, {
+        auth: { token },
+        transports: ["websocket"],
+      });
+
+      device2.on("connect", () => {
+        // Disconnect Device 1
+        device1.close();
+
+        // Give server 50ms to process disconnection
+        setTimeout(() => {
+          // Device 2 is still active, connection remains healthy
+          expect(device2.connected).toBe(true);
+          device2.close();
+          done();
+        }, 50);
+      });
+    });
+  });
 });

@@ -10,12 +10,17 @@ import { v4 as uuidv4 } from "uuid";
 import { WorkspaceRole, InvitationStatus, ChannelRole } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { CreateInvitationDto } from "./dto/invitation.dto";
+import { EmailService } from "../email/email.service";
+import { Optional } from "@nestjs/common";
 
 const INVITATION_EXPIRY_DAYS = 7;
 
 @Injectable()
 export class InvitationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly emailService?: EmailService,
+  ) {}
 
   private hashToken(token: string): string {
     return crypto.createHash("sha256").update(token).digest("hex");
@@ -72,6 +77,22 @@ export class InvitationsService {
         metadata: { email, role: invitation.role },
       },
     });
+
+    const inviter = await this.prisma.user.findUnique({
+      where: { id: inviterId },
+      select: { displayName: true },
+    });
+
+    if (this.emailService) {
+      this.emailService
+        .sendInvitationEmail(
+          email,
+          invitation.workspace.name,
+          inviter?.displayName || "A teammate",
+          rawToken,
+        )
+        .catch(() => {});
+    }
 
     return {
       id: invitation.id,
