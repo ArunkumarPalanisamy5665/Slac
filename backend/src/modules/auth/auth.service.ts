@@ -147,11 +147,22 @@ export class AuthService {
       throw new UnauthorizedException("Refresh token has expired");
     }
 
-    // Revoke the used token
-    await this.prisma.refreshToken.update({
-      where: { id: storedToken.id },
+    // Atomic compare-and-swap revocation to eliminate concurrent refresh race conditions
+    const updateResult = await this.prisma.refreshToken.updateMany({
+      where: { id: storedToken.id, isRevoked: false },
       data: { isRevoked: true },
     });
+
+    if (updateResult.count === 0) {
+      // Another concurrent request already revoked this token
+      await this.prisma.refreshToken.updateMany({
+        where: { familyId: storedToken.familyId },
+        data: { isRevoked: true },
+      });
+      throw new UnauthorizedException(
+        "Compromised refresh token reused. All active sessions in this family revoked.",
+      );
+    }
 
     // Generate new token pair in the same family
     const { accessToken, refreshToken } = await this.generateTokens(

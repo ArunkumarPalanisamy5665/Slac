@@ -15,9 +15,14 @@ export class PrismaService
   }
 
   async cleanDatabase() {
-    if (process.env.NODE_ENV !== "test") {
+    const dbUrl = process.env.DATABASE_URL || "";
+    const isTestDb =
+      dbUrl.includes("slac_test") ||
+      dbUrl.includes("test") ||
+      dbUrl.endsWith("_test");
+    if (process.env.NODE_ENV !== "test" || !isTestDb) {
       throw new Error(
-        "cleanDatabase can only be executed in test environment!",
+        "FATAL SAFETY VIOLATION: cleanDatabase can only be executed in test environment (NODE_ENV=test) against an explicit test database (DATABASE_URL must contain 'test')!",
       );
     }
     // Delete in reverse dependency order

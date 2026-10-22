@@ -1,5 +1,8 @@
 import http from "http";
 import { io, Socket } from "socket.io-client";
+import { PrismaClient } from "@prisma/client";
+
+const createdBenchmarkEmails: string[] = [];
 
 interface BenchmarkMetrics {
   name: string;
@@ -159,6 +162,7 @@ async function runAuthenticatedDatabaseLoadTest(
 ): Promise<BenchmarkMetrics> {
   // 1. Setup benchmark user
   const email = `bench-${Date.now()}@slac.test`;
+  createdBenchmarkEmails.push(email);
   await httpRequest(baseUrl, "/api/v1/auth/register", "POST", {
     email,
     password: "Password123!",
@@ -264,6 +268,7 @@ async function runSocketIOLoadTest(
 ): Promise<BenchmarkMetrics> {
   // 1. Setup user & workspace
   const email = `socketbench-${Date.now()}@slac.test`;
+  createdBenchmarkEmails.push(email);
   await httpRequest(baseUrl, "/api/v1/auth/register", "POST", {
     email,
     password: "Password123!",
@@ -425,9 +430,59 @@ async function runComprehensiveBenchmark() {
     );
     console.log(`======================================================\n`);
 
+    if (createdBenchmarkEmails.length > 0) {
+      try {
+        const prisma = new PrismaClient();
+        const testUsers = await prisma.user.findMany({
+          where: { email: { in: createdBenchmarkEmails } },
+          select: { id: true },
+        });
+        const userIds = testUsers.map((u) => u.id);
+
+        if (userIds.length > 0) {
+          // Delete workspaces owned by test users (cascades channels, messages)
+          await prisma.workspace.deleteMany({
+            where: { ownerId: { in: userIds } },
+          });
+          // Delete test users (cascades memberships, preferences, tokens)
+          const deleted = await prisma.user.deleteMany({
+            where: { id: { in: userIds } },
+          });
+          console.log(
+            `[Load Test Cleanup] Safely removed ${deleted.count} benchmark account(s) and associated cascade records.\n`,
+          );
+        }
+        await prisma.$disconnect();
+      } catch (cleanErr: any) {
+        console.warn(
+          `[Load Test Cleanup Warning] Non-fatal cleanup notification:`,
+          cleanErr.message,
+        );
+      }
+    }
+
     process.exit(allPassed ? 0 : 1);
   } catch (err) {
     console.error("Benchmark execution error:", err);
+    if (createdBenchmarkEmails.length > 0) {
+      try {
+        const prisma = new PrismaClient();
+        const testUsers = await prisma.user.findMany({
+          where: { email: { in: createdBenchmarkEmails } },
+          select: { id: true },
+        });
+        const userIds = testUsers.map((u) => u.id);
+        if (userIds.length > 0) {
+          await prisma.workspace.deleteMany({
+            where: { ownerId: { in: userIds } },
+          });
+          await prisma.user.deleteMany({
+            where: { id: { in: userIds } },
+          });
+        }
+        await prisma.$disconnect();
+      } catch {}
+    }
     process.exit(1);
   }
 }

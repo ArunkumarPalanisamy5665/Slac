@@ -36,9 +36,14 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
         if (Array.isArray(resObj.message)) {
           code = "VALIDATION_ERROR";
           message = "Validation failed";
-          details = resObj.message.map((msg: string) => ({
-            message: msg,
-          }));
+          details = resObj.message.map((msg: string) => {
+            const field =
+              typeof msg === "string" ? msg.split(" ")[0] : undefined;
+            return {
+              field,
+              message: msg,
+            };
+          });
         } else if (resObj.error) {
           code = resObj.code || this.mapStatusToErrorCode(status);
           details = resObj.details || null;

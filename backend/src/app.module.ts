@@ -32,8 +32,10 @@ import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
     }),
     ThrottlerModule.forRoot([
       {
-        ttl: 60000,
-        limit: process.env.NODE_ENV === "test" ? 10000 : 120,
+        ttl: Number(process.env.THROTTLE_TTL) || 60000,
+        limit:
+          Number(process.env.THROTTLE_LIMIT) ||
+          (process.env.NODE_ENV === "test" ? 10000 : 1000),
       },
     ]),
     PrismaModule,

@@ -354,4 +354,124 @@ describe("Security & Authorization Regression E2E", () => {
       expect(foundPrivateMsg).toBe(false);
     });
   });
+
+  describe("Location Authorization Tests", () => {
+    it("Outsider cannot share location to private channel (returns 403)", async () => {
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/locations/share")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .send({
+          channelId: privateChannelId,
+          latitude: 37.7749,
+          longitude: -122.4194,
+          label: "Attempted Intrusion",
+        })
+        .expect(403);
+
+      expect(res.body.success).toBe(false);
+    });
+
+    it("Outsider cannot share location to conversation they do not belong to (returns 403)", async () => {
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/locations/share")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .send({
+          conversationId: privateConversationId,
+          latitude: 37.7749,
+          longitude: -122.4194,
+          label: "Attempted Intrusion",
+        })
+        .expect(403);
+
+      expect(res.body.success).toBe(false);
+    });
+
+    it("Authorized channel member can share location (returns 201)", async () => {
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/locations/share")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({
+          channelId: privateChannelId,
+          latitude: 37.7749,
+          longitude: -122.4194,
+          label: "Headquarters",
+        })
+        .expect(201);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.locationShare).toHaveProperty("latitude", 37.7749);
+    });
+  });
+
+  describe("Token Session Lifecycle & Concurrent Refresh Tests", () => {
+    it("Logging out revokes session and prevents token refresh", async () => {
+      const reg = await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({
+          email: "session-revoke@example.com",
+          password: "Password123!",
+          displayName: "Session Revoke User",
+        });
+
+      const login = await request(app.getHttpServer())
+        .post("/api/v1/auth/login")
+        .send({
+          email: "session-revoke@example.com",
+          password: "Password123!",
+          isMobile: true,
+        });
+
+      const tokenToRevoke = login.body.data.refreshToken;
+      const userToken = login.body.data.accessToken;
+
+      // Logout
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/logout")
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ refreshToken: tokenToRevoke })
+        .expect(200);
+
+      // Attempt refresh with revoked token -> must fail with 401
+      const refreshAttempt = await request(app.getHttpServer())
+        .post("/api/v1/auth/refresh")
+        .send({ refreshToken: tokenToRevoke, isMobile: true })
+        .expect(401);
+
+      expect(refreshAttempt.body.success).toBe(false);
+    });
+
+    it("Concurrent refresh requests with identical token resolve cleanly without 500 error", async () => {
+      const login = await request(app.getHttpServer())
+        .post("/api/v1/auth/login")
+        .send({
+          email: "sec-owner@example.com",
+          password: "Password123!",
+          isMobile: true,
+        });
+
+      const testRefreshToken = login.body.data.refreshToken;
+
+      // Fire 3 simultaneous refresh requests with identical token
+      const responses = await Promise.all([
+        request(app.getHttpServer())
+          .post("/api/v1/auth/refresh")
+          .send({ refreshToken: testRefreshToken, isMobile: true }),
+        request(app.getHttpServer())
+          .post("/api/v1/auth/refresh")
+          .send({ refreshToken: testRefreshToken, isMobile: true }),
+        request(app.getHttpServer())
+          .post("/api/v1/auth/refresh")
+          .send({ refreshToken: testRefreshToken, isMobile: true }),
+      ]);
+
+      // All responses must be either 200 or 401, never 500
+      for (const res of responses) {
+        expect([200, 401]).toContain(res.status);
+      }
+
+      // Exactly at most one can succeed with 200
+      const successes = responses.filter((r) => r.status === 200);
+      expect(successes.length).toBeLessThanOrEqual(1);
+    });
+  });
 });
