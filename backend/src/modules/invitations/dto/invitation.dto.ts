@@ -25,4 +25,11 @@ export class AcceptInvitationDto {
   @IsString()
   @IsNotEmpty()
   token!: string;
+
+  @ApiPropertyOptional({
+    description: "Optional intended workspace ID to validate against",
+  })
+  @IsOptional()
+  @IsString()
+  workspaceId?: string;
 }

@@ -29,6 +29,10 @@ export class SendMessageDto {
   @IsOptional()
   @IsEnum(MessageType)
   type?: MessageType;
+
+  @ApiPropertyOptional({ type: [String], example: ["att-uuid-1", "att-uuid-2"] })
+  @IsOptional()
+  attachmentIds?: string[];
 }
 
 export class EditMessageDto {

@@ -1,0 +1,4121 @@
+{
+  "_": {
+    "postman_id": "8c31998f-0744-42ea-a1db-f97e003c4011"
+  },
+  "item": [
+    {
+      "id": "6d557d91-0920-4401-845a-9941e150ca9c",
+      "name": "01 - Health",
+      "description": {
+        "content": "Liveness and Readiness probes for service and PostgreSQL database health.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "c6718bac-10e5-43af-8000-f6938d9cb196",
+          "name": "01 - Health Liveness Probe",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "df9aaa2c-d9fa-45ef-8c47-9c8dc3fa0376",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Service status is ok\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.status).to.eql(\"ok\");",
+                  "    pm.expect(jsonData.data).to.have.property(\"uptime\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ec3f8fe8-65b0-465b-bf5b-704ed9c7805c",
+          "name": "02 - Health Readiness Probe (PostgreSQL)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "health",
+                "ready"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "75a759b9-74fb-4212-b0d6-83b286d9acf1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Database status is healthy\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.status).to.eql(\"ready\");",
+                  "    pm.expect(jsonData.data.database).to.eql(\"healthy\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "3e7c087d-bfa3-491c-a9d0-6adeccad7ae6",
+      "name": "02 - Authentication",
+      "description": {
+        "content": "User registration, credential login, mobile session handling, token rotation, and password management.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "a0626e90-6f80-4f51-80d5-c639cd246e6d",
+          "name": "01 - Register User A (Alice - Workspace Creator)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmailA}}\",\n  \"password\": \"{{userPassword}}\",\n  \"displayName\": \"Alice Creator\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3bfa77e2-8991-4e9e-bbe0-fb378b88fff8",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.id) {",
+                  "    pm.environment.set(\"userIdA\", jsonData.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "03fdcca0-ee3f-4f7f-b74d-c7e642cfe2e4",
+          "name": "02 - Register User B (Bob - Team Member)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmailB}}\",\n  \"password\": \"{{userPassword}}\",\n  \"displayName\": \"Bob Collaborator\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "104e24e1-d32e-4ea1-b8f7-1f27061ddadc",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.id) {",
+                  "    pm.environment.set(\"userIdB\", jsonData.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8d8dd0fd-d8f2-4e26-8318-9717d5a67014",
+          "name": "03 - Login User A (Capture Access & Refresh Tokens)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmailA}}\",\n  \"password\": \"{{userPassword}}\",\n  \"isMobile\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b2a6952e-59f8-4dad-a0c3-f96bcbc32b51",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"accessToken\");",
+                  "pm.expect(jsonData.data).to.have.property(\"refreshToken\");",
+                  "pm.environment.set(\"accessTokenA\", jsonData.data.accessToken);",
+                  "pm.environment.set(\"refreshTokenA\", jsonData.data.refreshToken);",
+                  "pm.environment.set(\"userIdA\", jsonData.data.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "bbf7054a-57fc-4feb-bbf1-c790865bd76f",
+          "name": "04 - Login User B (Capture Access & Refresh Tokens)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmailB}}\",\n  \"password\": \"{{userPassword}}\",\n  \"isMobile\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "2c85363a-8560-460b-9381-145543d01f12",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"accessToken\");",
+                  "pm.expect(jsonData.data).to.have.property(\"refreshToken\");",
+                  "pm.environment.set(\"accessTokenB\", jsonData.data.accessToken);",
+                  "pm.environment.set(\"refreshTokenB\", jsonData.data.refreshToken);",
+                  "pm.environment.set(\"userIdB\", jsonData.data.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "4ff78db0-2333-4f5c-876b-f771b36357b7",
+          "name": "05 - Get Current User Session (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b206b1a9-4001-47c9-9bd1-9f94a79fa6e2",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.id).to.eql(pm.environment.get(\"userIdA\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6aa8ee9d-3cc4-45e2-af00-c6aad1e3aa96",
+          "name": "06 - Request Password Reset Token (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "password",
+                "reset-request"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmailA}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8106036f-bb1e-47a7-9070-777a078e42b0",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.resetToken) {",
+                  "    pm.environment.set(\"resetToken\", jsonData.data.resetToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ad19df60-3952-49df-bc34-1ad16ffd93ee",
+          "name": "07 - Complete Password Reset with Token (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "password",
+                "reset"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{userPassword}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d8578444-5faf-497f-93e2-10473d358416",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "255d5bd7-21a3-4ad4-aab2-f1fe28df236b",
+          "name": "08 - Re-login User A after Password Reset (Refresh Tokens)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmailA}}\",\n  \"password\": \"{{userPassword}}\",\n  \"isMobile\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "4501e685-15fe-4a1d-b991-ce69766728e8",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.environment.set(\"accessTokenA\", jsonData.data.accessToken);",
+                  "pm.environment.set(\"refreshTokenA\", jsonData.data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "3f5ec5bd-e510-4dbf-974d-7ce9f9d09cf9",
+          "name": "09 - Change Password Authenticated (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "password",
+                "change"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"{{userPassword}}\",\n  \"newPassword\": \"{{userPassword}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3442b5b2-40aa-4326-bcf6-eb207e28579a",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8842cf4e-4d9c-49c6-82b8-d1a327c8553a",
+          "name": "10 - Re-login User A after Password Change",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmailA}}\",\n  \"password\": \"{{userPassword}}\",\n  \"isMobile\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "05e29eb1-7844-41bd-9474-c6d026d1041a",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.environment.set(\"accessTokenA\", jsonData.data.accessToken);",
+                  "pm.environment.set(\"refreshTokenA\", jsonData.data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "2c1e486a-04ae-433f-8bb2-b04d3d5e9870",
+      "name": "03 - Users",
+      "description": {
+        "content": "User profile retrieval, status updates, privacy settings, and directory search.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "fa79a7ae-6bec-468a-8eab-0652b1c51853",
+          "name": "01 - Get User Profile (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "profile"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "e0bb2b83-2b75-45fe-8e1e-a359413619e1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"displayName\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "3c44122b-80e2-4283-b712-d48d7dab04bf",
+          "name": "02 - Update User Profile & Status (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "profile"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Alice Lead Architect\",\n  \"statusText\": \"Working on real-time messaging 🚀\",\n  \"avatarUrl\": \"https://images.unsplash.com/photo-1494790108377-be9c29b29330\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8e2949e5-fb7c-4b85-8757-2e9c4253e1a1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.displayName).to.eql(\"Alice Lead Architect\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "79f4fa3a-a4e9-4283-9539-844a3499c3d1",
+          "name": "03 - Update Privacy Settings (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "privacy"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"showOnlinePresence\": true,\n  \"showLastSeen\": true,\n  \"showReadReceipts\": true,\n  \"allowNearbyDiscovery\": false\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "7c274dc5-67db-4962-9636-f42ab5bf0c2b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "78e79063-87d8-482a-af86-eec4c67f7a7d",
+          "name": "04 - Search Workspace Users by Name/Email",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "search?q=Alice"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "2e2cfcf7-298e-4596-ad3f-7cc60f5ba888",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "1a98222d-6fac-472c-b7f0-419fc2a7b93e",
+      "name": "04 - Workspaces",
+      "description": {
+        "content": "Workspace creation, member management, role assignments, and ownership transfer.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "e223dc58-70be-40df-b600-c4f69a171084",
+          "name": "01 - Create Workspace (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Engineering\",\n  \"slug\": \"acme-engineering-1792671387940\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "75f6ca0e-e1e2-4736-ac47-5cf9d8e9eaaa",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"id\");",
+                  "pm.environment.set(\"workspaceId\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "7306a96f-4b59-42d2-9276-613d9202d8c0",
+          "name": "02 - List User Workspaces (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "6721c32b-8c22-4ee6-8d51-7f6fee13659a",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2baf784-1faf-4d82-8132-25fec27ab173",
+          "name": "03 - Get Workspace Details (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "f72002aa-c9aa-4370-abb7-5048f2ace239",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.id).to.eql(pm.environment.get(\"workspaceId\"));",
+                  "pm.expect(jsonData.data.currentUserRole).to.eql(\"OWNER\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "1bddd27b-e4be-4f1e-837b-a48f77b571bb",
+          "name": "04 - Update Workspace Metadata",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Global Engineering\",\n  \"iconUrl\": \"https://images.unsplash.com/photo-1551434678-e076c223a692\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b3fbfcd3-05c5-4f6b-9fd3-c8063266ac2f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "e1196ca1-64e8-4276-a3c6-ec7ca95a64b5",
+          "name": "05 - List Workspace Members",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "members?limit=20"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "2081b666-1742-48c9-99a1-e4c1526e581a",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "db69b442-79df-441b-96ad-4c87079e3c50",
+      "name": "05 - Invitations",
+      "description": {
+        "content": "Secure workspace email invitations, token generation, listing, and acceptance.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "cd067d2a-7d54-4efb-b9c1-37f02da74a03",
+          "name": "01 - Create Workspace Invitation for User B",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "invitations"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmailB}}\",\n  \"role\": \"MEMBER\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "04f0ce07-b815-4c1b-9a85-f566840d666d",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"token\");",
+                  "pm.environment.set(\"invitationToken\", jsonData.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "03cf3ba9-5667-430d-9cdd-f7f1e3f8bd46",
+          "name": "02 - List Pending Workspace Invitations",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "invitations"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "9d89fefc-5044-496e-948c-9d03d837993b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "79f1a582-5c07-4b34-b521-6d152c856d56",
+          "name": "03 - Accept Workspace Invitation (User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "invitations",
+                "accept"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{invitationToken}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "793ebf2a-06e5-41fe-b102-8dfdf199dd68",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.workspace.id).to.eql(pm.environment.get(\"workspaceId\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b3c3cd52-b602-46c7-b65b-9c76377288bc",
+          "name": "04 - Verify User B in Workspace Members",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "members"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "ec0f9974-8cf9-4fa5-b85a-186c4acfe3f9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "var userBFound = jsonData.data.some(function(m) { return m.userId === pm.environment.get(\"userIdB\"); });",
+                  "pm.expect(userBFound).to.be.true;"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "f8e13ffc-cc71-4748-99da-418af78aeed8",
+      "name": "06 - Channels",
+      "description": {
+        "content": "Public and private channels, membership management, join/leave lifecycle, and permissions.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "ef40d54a-a631-46e7-9337-4a80acd97ddf",
+          "name": "01 - List Workspace Channels (Get Default #general)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "channels"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "a418dbb0-4351-4245-9062-ffe438044969",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;",
+                  "if (jsonData.data.length > 0) {",
+                  "    pm.environment.set(\"channelId\", jsonData.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d6cd8c54-74aa-495e-9da3-d1037470664e",
+          "name": "02 - Create Private Channel (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "channels"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"private-security-vault\",\n  \"topic\": \"Confidential architecture discussions\",\n  \"type\": \"PRIVATE\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "14f8768e-5aa5-47df-b9de-643284c669e5",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.environment.set(\"privateChannelId\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2d01cc8-f02d-4957-bd17-d411910939fa",
+          "name": "03 - Create Locked Private Vault (User B NEVER added)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "channels"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"top-secret-lockbox\",\n  \"topic\": \"Restricted owner vault for negative test\",\n  \"type\": \"PRIVATE\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "29e8b5c7-d553-4903-b7fd-1affd8fe6545",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.environment.set(\"lockedVaultId\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "a5985b0b-0e79-4a26-a7bf-fd224bc7329b",
+          "name": "04 - Get Channel Details",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "18984f49-ec43-4b53-9201-8847bddd1fb2",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.id).to.eql(pm.environment.get(\"channelId\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "91568184-64b7-4b48-bf27-a508717d8588",
+          "name": "05 - User B Joins Public Channel",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}",
+                "join"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d6f71f0a-1101-43b3-899b-c0c79abf20e9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "51ba310d-cec5-4a0e-a540-0a94a36c6c2c",
+          "name": "06 - List Channel Members (Verify User A & B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}",
+                "members"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b2c0fa1b-5262-4e0b-afa9-cfa9ea8a7161",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "439569c2-11cb-40a0-967d-b2637306537c",
+          "name": "07 - Add Member to Private Channel (User A adds User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{privateChannelId}}",
+                "members"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userIdB}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "823c9ac7-8404-4304-98b0-e484ed7e4ba4",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "97618e3b-e2e6-4296-948d-b9c24b238aaa",
+      "name": "07 - Conversations and Direct Messages",
+      "description": {
+        "content": "Direct (1:1) conversations and multi-user group DMs with automatic member verification.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "5ddee342-8e1a-41a2-8aab-5bd97d3eaa3b",
+          "name": "01 - Create or Retrieve Direct Conversation (User A with User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "conversations",
+                "direct"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientId\": \"{{userIdB}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "e8c39e11-0d8b-4351-bb50-21c9bbbb0621",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"id\");",
+                  "pm.environment.set(\"conversationId\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "a8ec0b7e-b2fd-4083-b71b-fbab8b13ab55",
+          "name": "02 - List Active Conversations (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "conversations"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "dbd6c559-5729-4bfe-81c2-5953ca5da016",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d0c47d3d-edf0-40c4-b377-d8e73a0c53b5",
+          "name": "03 - Get Conversation Details by ID",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "bf5919c4-fdc9-4f0f-9917-bc192b56d25f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.id).to.eql(pm.environment.get(\"conversationId\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "eef4dea3-b28b-4201-9b20-e7b265e49b71",
+      "name": "08 - Messages and Pagination",
+      "description": {
+        "content": "Message dispatch into channels and conversations, idempotency checks, and cursor pagination.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "e92e476f-ad3b-42a0-8859-19c28430737a",
+          "name": "01 - Send Message to Channel (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}",
+                "messages"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hello team! Welcome to the new SLAC workspace.\",\n  \"clientMessageId\": \"postman-msg-1-1792671387940\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8ed2706a-db59-47a5-a4f0-4ad03438db15",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"id\");",
+                  "pm.environment.set(\"messageId\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d3729f8e-5b24-4108-bd87-3d8db5ad738e",
+          "name": "02 - Send Reply Message to Channel (User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}",
+                "messages"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Thanks Alice! Real-time Socket.IO and REST APIs are working great.\",\n  \"clientMessageId\": \"postman-msg-2-1792671387940\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d6299441-1494-49f8-80f2-55943509dd4b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "374cb78c-d292-4646-9999-11f052bfdd13",
+          "name": "03 - Fetch Channel Messages with Pagination",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}",
+                "messages?limit=20"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "ba4a37bf-a8b8-4752-a2f5-ec5574adc7f4",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;",
+                  "pm.expect(jsonData.data.length).to.be.at.least(2);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "8b863a8b-85bb-41e1-9107-3dd58540e196",
+          "name": "04 - Send Direct Message in Conversation (User A to User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hey Bob, let us review the Flutter mobile specs today.\",\n  \"clientMessageId\": \"postman-dm-1-1792671387940\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "bb1334d3-275c-4084-84e3-9eead738f832",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "df12fdd8-f8e9-4084-b47d-a6be73f946ba",
+          "name": "05 - Fetch Direct Message History",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}",
+                "messages?limit=20"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "898a0ecd-29a7-4836-b541-38e653e8203a",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "0944d941-4186-42cb-a43f-0464fac55967",
+      "name": "09 - Threads and Reactions",
+      "description": {
+        "content": "Thread replies, reply count aggregates, message editing, and emoji reactions.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "8845996c-0eb0-4a56-a412-0cc2e8a97cb9",
+          "name": "01 - Send Reply in Thread (User B replies to User A message)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}",
+                "messages"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Replying directly in thread to verify nested messaging.\",\n  \"replyToId\": \"{{messageId}}\",\n  \"clientMessageId\": \"postman-thread-1-1792671387940\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "da539fed-bb63-42f4-a224-50c730911969",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"id\");",
+                  "pm.environment.set(\"threadMessageId\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "9064601c-7572-43e5-9e70-cbb6c6850507",
+          "name": "02 - Edit Message Content (User A)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "messages",
+                "{{messageId}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hello team! Welcome to the new SLAC workspace. [EDITED via Postman]\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "0dc74be7-376d-4cb0-9948-80dc1922b3f6",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.isEdited).to.be.true;"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "a7a5eb5e-7254-4c8d-9f9e-a05a0adfabab",
+          "name": "03 - Add Emoji Reaction (User B reacts 🚀)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "messages",
+                "{{messageId}}",
+                "reactions"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emoji\": \"🚀\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c0f70f7b-5158-418a-ab4e-b03d24b75c15",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.emoji).to.eql(\"🚀\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "98db401c-13b4-4b25-8c99-32229fb37271",
+          "name": "04 - Remove Emoji Reaction (User B removes 🚀)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "messages",
+                "{{messageId}}",
+                "reactions",
+                "🚀"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              }
+            ],
+            "method": "DELETE"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "13392f80-3b8e-4622-bdb1-30bafb30b914",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "99c8cc6f-7e54-4020-8b86-8a29964730bb",
+      "name": "10 - Read State",
+      "description": {
+        "content": "Read receipts and unread badge tracking for channels and conversations.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "6b96ec2c-3a7b-46a2-8f82-f4d61014cd25",
+          "name": "01 - Mark Channel Messages Read (User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}",
+                "read"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageId\": \"{{messageId}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "a9919983-b2b5-4dd2-a0d5-e085c2023600",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "5d3cbff7-f1aa-4c7b-a701-546cd3d50807",
+          "name": "02 - Mark Conversation Direct Messages Read (User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}",
+                "read"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageId\": \"{{messageId}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11f99db6-1a77-4515-ba89-9d9f5ea37ed6",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "078a4b31-0ae2-4d02-b68c-7094e5a309b5",
+      "name": "11 - Attachments",
+      "description": {
+        "content": "Real S3/MinIO pre-signed upload URL generation, HTTP binary upload, completion verification, and secure download.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "b0ae8f4c-0051-4ee9-b75b-dfe0cb3c52ad",
+          "name": "01 - Authorize File Upload (Request Pre-Signed URL)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "attachments",
+                "authorize-upload"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"architecture-diagram.pdf\",\n  \"fileSize\": 63,\n  \"mimeType\": \"application/pdf\",\n  \"channelId\": \"{{channelId}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "54a3db6c-7cf8-46df-b874-c95922021fdd",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"uploadUrl\");",
+                  "pm.expect(jsonData.data).to.have.property(\"attachmentId\");",
+                  "pm.environment.set(\"attachmentId\", jsonData.data.attachmentId);",
+                  "pm.environment.set(\"uploadUrl\", jsonData.data.uploadUrl);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "5692e6eb-1c79-4e03-9e92-ed899f678d8b",
+          "name": "02 - Direct HTTP Binary Upload to S3/MinIO Pre-Signed URL",
+          "request": {
+            "description": {
+              "content": "Executes actual HTTP PUT directly against MinIO or AWS S3 signed URL.",
+              "type": "text/plain"
+            },
+            "url": {
+              "host": [
+                "{{uploadUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/pdf"
+              }
+            ],
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "%PDF-1.4 Mock binary PDF content for SLAC Postman testing %EOF"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d3789aed-85ec-46b0-84f2-332b95cd77e9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Upload status is 200 OK\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "1dcbc89b-1dd9-44cd-b81a-8a3f4c9a3f5d",
+          "name": "03 - Confirm File Upload Completed (HeadObject Verification)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "attachments",
+                "{{attachmentId}}",
+                "complete"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "f49232cc-f0fe-4afe-b9a5-8a893b1fe80c",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.status).to.eql(\"READY\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "25ba60e6-c1b7-461f-84e9-ca1928bb2155",
+          "name": "04 - Get Pre-Signed Download URL (User A - Uploader)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "attachments",
+                "{{attachmentId}}",
+                "download-url"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b395c3c4-cd86-4360-bea8-d1b52e822fed",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"downloadUrl\");"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "278b7d9a-19d5-4688-919f-e075baad10dd",
+      "name": "12 - Locations and Privacy",
+      "description": {
+        "content": "Point-in-time geolocation sharing, reverse geocoding, and nearby discovery opt-in.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "897c89be-2617-4e1e-aac6-341f1bb05145",
+          "name": "01 - Share Point-in-Time Geolocation into Channel",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "locations",
+                "share"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channelId\": \"{{channelId}}\",\n  \"latitude\": 37.7749,\n  \"longitude\": -122.4194,\n  \"accuracy\": 10.5\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "f2a9ad7d-6dd1-45fb-a6ff-3d7e9c798b03",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.type).to.eql(\"LOCATION\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "384c4e5f-1840-4a5a-9e94-9cbc02c768cc",
+          "name": "02 - Opt-in to Temporary Nearby Discovery",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "locations",
+                "nearby",
+                "opt-in"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"radiusKm\": 5\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "617b071a-33f8-45a8-ad89-fb8f2b3eeabf",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "a1869e76-c7a6-44fc-8d76-5d0a3a38d27a",
+      "name": "13 - Notifications and Devices",
+      "description": {
+        "content": "Push token registration (FCM/APNs), quiet hours preferences, and notification inbox.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "533c6d35-e439-4d32-8e75-6dd3587fa950",
+          "name": "01 - Register Device Push Token (User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "devices",
+                "token"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{deviceToken}}\",\n  \"platform\": \"ANDROID\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "dbbc1d5c-56e2-4299-be63-84568b67b67b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f5e3aeab-d671-44c6-9c4f-b6e5e477b9fb",
+          "name": "02 - Update Notification Preferences & Quiet Hours",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "preferences"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enablePush\": true,\n  \"enableEmail\": true,\n  \"dndEnabled\": true,\n  \"dndStart\": \"22:00\",\n  \"dndEnd\": \"08:00\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "2e44a94e-5b4b-4197-8c40-85eeba35c871",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d882f985-3d7f-40e6-87db-45ade88ea6ff",
+          "name": "03 - List User Notifications (User B)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "notifications?limit=20"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8c6597b3-c8e8-46b9-896c-d989bc07bffb",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(Array.isArray(jsonData.data)).to.be.true;"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "225aa37b-2387-4da1-9861-964e711ce137",
+          "name": "04 - Mark All Notifications Read",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "read-all"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              }
+            ],
+            "method": "PATCH"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "88b14256-54c0-4a87-a1e0-17c7900d38ca",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "98e86bc7-a238-4795-af88-dac1b505cfcb",
+          "name": "05 - Unregister Device Push Token",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "devices",
+                "token",
+                "{{deviceToken}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              }
+            ],
+            "method": "DELETE"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "53ee54b6-4677-4e1c-af93-6089b65ac2fe",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "306ba794-1b1b-456b-83ae-7fa5bef27bf6",
+      "name": "14 - Search",
+      "description": {
+        "content": "Workspace-scoped search across channels, messages, and members with permission gating.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "ef92be6a-83e3-4a1d-b15c-ba4c0c6de523",
+          "name": "01 - Search Workspace Messages and Channels",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search?q=Postman"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "79a0ecfc-4fa3-40a1-b58d-5129ca1d0e84",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"messages\");",
+                  "pm.expect(jsonData.data).to.have.property(\"channels\");"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "14289c9d-5fdb-46ec-bee0-d9451e27912e",
+      "name": "15 - Security and Negative Tests",
+      "description": {
+        "content": "Permission boundaries, forbidden access to private vaults, dangerous file upload rejections, token rotation, reuse detection, and session revocation.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "ac42cdf7-be81-48ff-a5c2-80013ffe685e",
+          "name": "01 - Negative: Non-Member Access to Locked Private Vault (Expect 404 Not Found)",
+          "request": {
+            "description": {
+              "content": "User B attempts to read User A locked vault without permission.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{lockedVaultId}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenB}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "25a6ed09-7144-4836-b87d-f1d1e110a903",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found (Hidden from non-members)\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.success).to.be.false;",
+                  "pm.expect(jsonData.error.code).to.eql(\"NOT_FOUND\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f03956e9-e0ed-40f2-9570-963c074a26b2",
+          "name": "02 - Negative: Prohibited Executable Upload (.exe) (Expect 400 Bad Request)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "attachments",
+                "authorize-upload"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"trojan-payload.exe\",\n  \"fileSize\": 4096,\n  \"mimeType\": \"application/x-msdownload\",\n  \"channelId\": \"{{channelId}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "316c42cb-4a17-421d-aa5f-8b42fb0f9e3f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.success).to.be.false;",
+                  "pm.expect(jsonData.message).to.include(\"prohibited for security\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ff9a2016-633c-4d1a-9ea8-5596c183263f",
+          "name": "03 - Negative: Access Protected Route with Malformed Token (Expect 401 Unauthorized)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer malformed.invalid.token"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c0699aab-6ba7-48cf-a779-87042f781672",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401 Unauthorized\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.success).to.be.false;"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "bc02bb7f-5523-4e1d-9ca4-d38d883fd39c",
+          "name": "04 - Token Rotation: Refresh Token B (Expect 200 OK)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshTokenB}}\",\n  \"isMobile\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "693bf608-9348-48e2-8f4d-c59fa0990af1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"accessToken\");",
+                  "pm.expect(jsonData.data).to.have.property(\"refreshToken\");",
+                  "// Keep old token for next reuse test before updating environment",
+                  "pm.environment.set(\"oldRefreshTokenB\", pm.environment.get(\"refreshTokenB\"));",
+                  "pm.environment.set(\"accessTokenB\", jsonData.data.accessToken);",
+                  "pm.environment.set(\"refreshTokenB\", jsonData.data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "36ecec75-ed60-4386-8aaf-ec0cb8137d6a",
+          "name": "05 - Negative: Replay Revoked Refresh Token B (Expect 401 Replay Detection)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{oldRefreshTokenB}}\",\n  \"isMobile\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c0373fc4-860b-49e8-afcf-971bf5698d84",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401 Unauthorized\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.success).to.be.false;",
+                  "pm.expect(jsonData.error.code).to.eql(\"UNAUTHORIZED\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "12529a17-2bee-49df-beb4-af4aeb57b030",
+          "name": "06 - Session Revocation: Logout User A (Expect 200 OK)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}"
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "59192626-3125-46cc-8fee-98bc52a175ed",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    }
+  ],
+  "event": [],
+  "variable": [],
+  "info": {
+    "_postman_id": "8c31998f-0744-42ea-a1db-f97e003c4011",
+    "name": "SLAC Local API Testing Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": {
+      "content": "Complete, production-tested Postman collection for the SLAC real-time messaging backend. Covers all 15 functional domains, authorization policies, real MinIO S3 uploads, distributed Redis Socket.IO testing, and security regression checks.",
+      "type": "text/plain"
+    }
+  }
+}

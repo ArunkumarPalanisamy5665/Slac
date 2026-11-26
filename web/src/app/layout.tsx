@@ -22,6 +22,8 @@ export const metadata: Metadata = {
 };
 
 import { Suspense } from "react";
+import { HuddleProvider } from "../context/HuddleContext";
+import { ClientErrorGuard } from "../components/common/ClientErrorGuard";
 
 export default function RootLayout({
   children,
@@ -35,9 +37,12 @@ export default function RootLayout({
     >
       <body className="h-full w-full overflow-hidden bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
         <Suspense fallback={null}>
+          <ClientErrorGuard />
           <AuthProvider>
             <SocketProvider>
-              <WorkspaceProvider>{children}</WorkspaceProvider>
+              <WorkspaceProvider>
+                <HuddleProvider>{children}</HuddleProvider>
+              </WorkspaceProvider>
             </SocketProvider>
           </AuthProvider>
         </Suspense>

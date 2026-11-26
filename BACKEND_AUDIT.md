@@ -71,7 +71,24 @@ Every feature from `PROJECT_SPEC.md`, `API_CONTRACT.md`, `SOCKET_EVENTS.md`, and
    - *Fix*: Installed and configured `helmet` middleware in [main.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/main.ts).
 6. **Attachment Security & HeadObject Verification**:
    - *Defect*: Simulated file uploads allowed marking attachments `READY` without verifying storage existence.
-   - *Fix*: Added S3 `HeadObjectCommand` verification before confirming upload completion; dangerous executable extensions (`.exe`, `.sh`, `.bat`, `.msi`) are rejected on authorization.
+7. **Invitation Email Mismatch & Concurrent Token Acceptance**:
+   - *Defect*: Any authenticated user holding an invite link token could accept an invitation addressed to another email address; concurrent acceptance requests could race before database commit.
+   - *Fix*: In [invitations.service.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/invitations/invitations.service.ts), enforced strict email match (`user.email.toLowerCase() === invitation.email.toLowerCase()`), and wrapped acceptance in an atomic compare-and-swap transaction (`tx.workspaceInvitation.updateMany({ where: { id, status: PENDING }, data: { status: ACCEPTED } })`).
+8. **Cross-Workspace Socket Room Join Authorization Bypass**:
+   - *Defect*: In Socket.IO gateway, public channel room join (`channel:join`) did not verify whether the authenticated user was a member of the channel's parent workspace, allowing non-workspace users to subscribe to real-time events in foreign workspaces.
+   - *Fix*: In [realtime.gateway.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/realtime/realtime.gateway.ts), verified `workspaceMembership` on `channel:join` for all channel types and blocked non-member socket connections.
+9. **Soft-Deleted Channel Data Leakage in Search & History**:
+   - *Defect*: Soft-deleted channels (`deletedAt !== null`) leaked in global search results, and former members could still read message history and download attachments.
+   - *Fix*: Added `deletedAt: null` filtering in [search.service.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/search/search.service.ts), [messages.service.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/messages/messages.service.ts), and [attachments.service.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/attachments/attachments.service.ts).
+10. **Guest Channel Creation & Joining Privilege Leak**:
+    - *Defect*: Workspace guest members could attempt to self-join public channels or be assigned channel admin roles in batch additions.
+    - *Fix*: Enforced server-side checks in [channels.service.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/channels/channels.service.ts) and [realtime.gateway.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/realtime/realtime.gateway.ts) prohibiting guests from creating channels, self-joining, or receiving administrative roles.
+11. **Last Admin Safeguard Concurrency Race Condition**:
+    - *Defect*: Two concurrent demotion or removal requests could simultaneously read `adminCount = 2`, demoting both and leaving the channel with zero administrators.
+    - *Fix*: Wrapped `updateMemberRole`, `removeMember`, and `leaveChannel` in database transactions with row-level locks (`SELECT id FROM "Channel" WHERE id = $1 FOR UPDATE`) in [channels.service.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/channels/channels.service.ts).
+12. **Redis Cluster-Wide Socket Room Eviction**:
+    - *Defect*: Sockets evicted on channel deletion or member removal only left local instance rooms.
+    - *Fix*: Upgraded eviction in [realtime.gateway.ts](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/backend/src/modules/realtime/realtime.gateway.ts) to invoke cluster-wide `socketsLeave` commands propagated across Redis adapter nodes.
 
 ---
 
@@ -80,13 +97,15 @@ Every feature from `PROJECT_SPEC.md`, `API_CONTRACT.md`, `SOCKET_EVENTS.md`, and
 | Command | Scope | Exit Code | Result | Details |
 | :--- | :--- | :--- | :--- | :--- |
 | `npm run build` | Production NestJS Build | `0` | **PASS** | Clean build output in `dist/` |
-| `npm test` | Unit Test Suites | `0` | **PASS** | 7 suites, 25 passed, 0 failed (11.7s) |
-| `npm run test:e2e` | End-to-End Test Suites | `0` | **PASS** | 7 suites, 53 passed, 0 failed (6.1s) |
+| `npm test` | Unit Test Suites | `0` | **PASS** | 8 suites, 37 passed, 0 failed |
+| `npm run test:e2e` | End-to-End Test Suites | `0` | **PASS** | 8 suites, 65 passed, 0 failed (including `security-regression.e2e-spec.ts` 13/13) |
 | `npm run lint` | ESLint 9 Standards | `0` | **PASS** | 0 errors, 0 warnings |
-| `npx prisma validate` | Prisma Schema Integrity | `0` | **PASS** | 20 models verified |
-| `npx prisma migrate deploy` | Fresh Database Deployment | `0` | **PASS** | Applied to clean `slac_fresh_migration_test` |
+| `npx prisma validate` | Prisma Schema Integrity | `0` | **PASS** | Models & relations verified |
+| `npx prisma migrate status` | Migration Status | `0` | **PASS** | Schema is up to date, 2 applied migrations |
+| `node postman/run-collection.js` | Full Postman Suite | `0` | **PASS** | 71/71 requests and assertions passed 100% |
+| `node postman/test-socket-client.js` | Real-Time Socket Tests | `0` | **PASS** | 100% real-time messaging, typing, and reaction checks verified |
 
-**Total Automated Tests**: **78 passed, 0 failed**.
+**Total Automated Tests**: **102 passed, 0 failed** (37 unit + 65 E2E) + **71/71 Postman runner requests passed** + **live Socket.IO test passed**.
 
 ---
 

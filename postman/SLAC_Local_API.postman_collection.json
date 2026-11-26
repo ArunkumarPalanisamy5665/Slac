@@ -890,7 +890,13 @@
                 "api",
                 "v1",
                 "users",
-                "search?q=Alice"
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Alice"
+                }
               ]
             },
             "description": ""
@@ -960,7 +966,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Acme Engineering\",\n  \"slug\": \"acme-engineering-1792671387940\"\n}"
+              "raw": "{\n  \"name\": \"Acme Engineering\",\n  \"slug\": \"acme-engineering-{{$timestamp}}\"\n}"
             }
           },
           "response": [],
@@ -1182,7 +1188,13 @@
                 "v1",
                 "workspaces",
                 "{{workspaceId}}",
-                "members?limit=20"
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": ""
@@ -1846,7 +1858,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"{{userIdB}}\"\n}"
+              "raw": "{\n  \"userId\": \"{{userIdB}}\",\n  \"role\": \"MEMBER\"\n}"
             }
           },
           "response": [],
@@ -1869,6 +1881,424 @@
                   "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
                   "    }",
                   "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Add Members in Batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/channels/{{privateChannelId}}/members/batch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{privateChannelId}}",
+                "members",
+                "batch"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userIds\": [\n    \"{{userIdB}}\"\n  ],\n  \"role\": \"MEMBER\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"addedCount\");",
+                  "pm.expect(jsonData.data).to.have.property(\"skippedCount\");",
+                  "pm.expect(jsonData.data).to.have.property(\"rejectedCount\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Bulk-Add Workspace Members",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/channels/{{channelId}}/members/bulk-workspace",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channelId}}",
+                "members",
+                "bulk-workspace"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"MEMBER\",\n  \"limit\": 100\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data).to.have.property(\"addedCount\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Promote/Demote Member Role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/channels/{{privateChannelId}}/members/{{userIdB}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{privateChannelId}}",
+                "members",
+                "{{userIdB}}",
+                "role"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"ADMIN\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.role).to.eql(\"ADMIN\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - Lock Channel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/channels/{{privateChannelId}}/lock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{privateChannelId}}",
+                "lock"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.locked).to.be.true;"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - Unlock Channel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/channels/{{privateChannelId}}/unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{privateChannelId}}",
+                "unlock"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.unlocked).to.be.true;"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - Archive Channel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/channels/{{privateChannelId}}/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{privateChannelId}}",
+                "archive"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.archived).to.be.true;"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - Unarchive Channel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessTokenA}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/channels/{{privateChannelId}}/unarchive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{privateChannelId}}",
+                "unarchive"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is successful\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response follows standard envelope\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData).to.have.property(\"message\");",
+                  "    pm.expect(jsonData).to.have.property(\"data\");",
+                  "    if (jsonData.meta) {",
+                  "        pm.expect(jsonData.meta).to.have.property(\"requestId\");",
+                  "    }",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.data.unarchived).to.be.true;"
                 ],
                 "type": "text/javascript"
               }
@@ -2094,7 +2524,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"content\": \"Hello team! Welcome to the new SLAC workspace.\",\n  \"clientMessageId\": \"postman-msg-1-1792671387940\"\n}"
+              "raw": "{\n  \"content\": \"Hello team! Welcome to the new SLAC workspace.\",\n  \"clientMessageId\": \"postman-msg-1-1792696397003\"\n}"
             }
           },
           "response": [],
@@ -2159,7 +2589,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"content\": \"Thanks Alice! Real-time Socket.IO and REST APIs are working great.\",\n  \"clientMessageId\": \"postman-msg-2-1792671387940\"\n}"
+              "raw": "{\n  \"content\": \"Thanks Alice! Real-time Socket.IO and REST APIs are working great.\",\n  \"clientMessageId\": \"postman-msg-2-1792696397003\"\n}"
             }
           },
           "response": [],
@@ -2209,7 +2639,13 @@
                 "v1",
                 "channels",
                 "{{channelId}}",
-                "messages?limit=20"
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": ""
@@ -2276,7 +2712,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"content\": \"Hey Bob, let us review the Flutter mobile specs today.\",\n  \"clientMessageId\": \"postman-dm-1-1792671387940\"\n}"
+              "raw": "{\n  \"content\": \"Hey Bob, let us review the Flutter mobile specs today.\",\n  \"clientMessageId\": \"postman-dm-1-1792696397003\"\n}"
             }
           },
           "response": [],
@@ -2326,7 +2762,13 @@
                 "v1",
                 "conversations",
                 "{{conversationId}}",
-                "messages?limit=20"
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": ""
@@ -2398,7 +2840,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"content\": \"Replying directly in thread to verify nested messaging.\",\n  \"replyToId\": \"{{messageId}}\",\n  \"clientMessageId\": \"postman-thread-1-1792671387940\"\n}"
+              "raw": "{\n  \"content\": \"Replying directly in thread to verify nested messaging.\",\n  \"replyToId\": \"{{messageId}}\",\n  \"clientMessageId\": \"postman-thread-1-1792696397003\"\n}"
             }
           },
           "response": [],
@@ -2823,10 +3265,7 @@
               }
             ],
             "url": {
-              "raw": "{{uploadUrl}}",
-              "host": [
-                "{{uploadUrl}}"
-              ]
+              "raw": "{{uploadUrl}}"
             },
             "description": "Executes actual HTTP PUT directly against MinIO or AWS S3 signed URL.",
             "body": {
@@ -3234,7 +3673,13 @@
               "path": [
                 "api",
                 "v1",
-                "notifications?limit=20"
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             },
             "description": ""
@@ -3398,7 +3843,13 @@
                 "v1",
                 "workspaces",
                 "{{workspaceId}}",
-                "search?q=Postman"
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Postman"
+                }
               ]
             },
             "description": ""
@@ -3541,7 +3992,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer malformed.invalid.token",
+                "value": "Bearer {{malformedToken}}",
                 "type": "text"
               }
             ],
@@ -3557,10 +4008,19 @@
                 "me"
               ]
             },
-            "description": ""
+            "description": "Test authentication rejection when a malformed or invalid JWT bearer token is supplied"
           },
           "response": [],
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.variables.set(\"malformedToken\", \"invalid.mock.token\");"
+                ],
+                "type": "text/javascript"
+              }
+            },
             {
               "listen": "test",
               "script": {

@@ -17,6 +17,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
 import { SearchModule } from "./modules/search/search.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { EmailModule } from "./modules/email/email.module";
+import { CallsModule } from "./modules/calls/calls.module";
 
 import { CorrelationIdMiddleware } from "./common/middleware/correlation-id.middleware";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
@@ -55,6 +56,7 @@ import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
     NotificationsModule,
     SearchModule,
     RealtimeModule,
+    CallsModule,
   ],
   providers: [
     {

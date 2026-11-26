@@ -9,6 +9,14 @@ describe("MessagesService Unit Tests", () => {
 
   beforeEach(async () => {
     prisma = {
+      channel: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: "chan-1",
+          isArchived: false,
+          isLocked: false,
+          deletedAt: null,
+        }),
+      },
       channelMembership: { findUnique: jest.fn() },
       conversationMembership: { findUnique: jest.fn() },
       message: {
@@ -33,6 +41,32 @@ describe("MessagesService Unit Tests", () => {
 
   it("should reject posting to channel if user is not a member", async () => {
     prisma.channelMembership.findUnique.mockResolvedValue(null);
+
+    await expect(
+      service.sendChannelMessage("chan-1", "user-1", { content: "hello" }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it("should reject posting if channel is archived", async () => {
+    prisma.channel.findUnique.mockResolvedValue({
+      id: "chan-1",
+      isArchived: true,
+      isLocked: false,
+      deletedAt: null,
+    });
+
+    await expect(
+      service.sendChannelMessage("chan-1", "user-1", { content: "hello" }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it("should reject posting if channel is locked", async () => {
+    prisma.channel.findUnique.mockResolvedValue({
+      id: "chan-1",
+      isArchived: false,
+      isLocked: true,
+      deletedAt: null,
+    });
 
     await expect(
       service.sendChannelMessage("chan-1", "user-1", { content: "hello" }),

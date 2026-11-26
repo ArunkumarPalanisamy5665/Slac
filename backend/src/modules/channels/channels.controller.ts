@@ -16,6 +16,9 @@ import {
   CreateChannelDto,
   UpdateChannelDto,
   AddChannelMemberDto,
+  AddChannelMembersBatchDto,
+  BulkAddWorkspaceMembersDto,
+  UpdateChannelMemberRoleDto,
 } from "./dto/channel.dto";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { WorkspaceRoleGuard } from "../../common/guards/workspace-role.guard";
@@ -140,7 +143,7 @@ export class ChannelsController {
   }
 
   @Post("channels/:channelId/members")
-  @ApiOperation({ summary: "Add member to private channel (Admin only)" })
+  @ApiOperation({ summary: "Add single member to channel (Admin only)" })
   async addMember(
     @Param("channelId") channelId: string,
     @CurrentUser("id") actorId: string,
@@ -153,6 +156,66 @@ export class ChannelsController {
     );
     return {
       message: "Member added to channel successfully",
+      data: result,
+    };
+  }
+
+  @Post("channels/:channelId/members/batch")
+  @ApiOperation({
+    summary: "Add multiple selected members in a single operation",
+  })
+  async addMembersBatch(
+    @Param("channelId") channelId: string,
+    @CurrentUser("id") actorId: string,
+    @Body() dto: AddChannelMembersBatchDto,
+  ) {
+    const result = await this.channelsService.addMembersBatch(
+      channelId,
+      actorId,
+      dto,
+    );
+    return {
+      message: "Batch member addition processed successfully",
+      data: result,
+    };
+  }
+
+  @Post("channels/:channelId/members/bulk-workspace")
+  @ApiOperation({
+    summary: "Bulk-add eligible workspace members to channel",
+  })
+  async addEligibleMembersBulk(
+    @Param("channelId") channelId: string,
+    @CurrentUser("id") actorId: string,
+    @Body() dto: BulkAddWorkspaceMembersDto,
+  ) {
+    const result = await this.channelsService.addEligibleMembersBulk(
+      channelId,
+      actorId,
+      dto,
+    );
+    return {
+      message: "Bulk addition of workspace members processed successfully",
+      data: result,
+    };
+  }
+
+  @Patch("channels/:channelId/members/:targetUserId/role")
+  @ApiOperation({ summary: "Promote or demote channel admin/member" })
+  async updateMemberRole(
+    @Param("channelId") channelId: string,
+    @Param("targetUserId") targetUserId: string,
+    @CurrentUser("id") actorId: string,
+    @Body() dto: UpdateChannelMemberRoleDto,
+  ) {
+    const result = await this.channelsService.updateMemberRole(
+      channelId,
+      actorId,
+      targetUserId,
+      dto,
+    );
+    return {
+      message: "Channel member role updated successfully",
       data: result,
     };
   }
@@ -171,6 +234,81 @@ export class ChannelsController {
     );
     return {
       message: "Member removed from channel successfully",
+      data: result,
+    };
+  }
+
+  @Post("channels/:channelId/archive")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Archive a channel (Admin only)" })
+  async archiveChannel(
+    @Param("channelId") channelId: string,
+    @CurrentUser("id") userId: string,
+  ) {
+    const result = await this.channelsService.archiveChannel(channelId, userId);
+    return {
+      message: "Channel archived successfully",
+      data: result,
+    };
+  }
+
+  @Post("channels/:channelId/unarchive")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Unarchive a channel (Admin only)" })
+  async unarchiveChannel(
+    @Param("channelId") channelId: string,
+    @CurrentUser("id") userId: string,
+  ) {
+    const result = await this.channelsService.unarchiveChannel(
+      channelId,
+      userId,
+    );
+    return {
+      message: "Channel unarchived successfully",
+      data: result,
+    };
+  }
+
+  @Post("channels/:channelId/lock")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Lock a channel (Admin only)" })
+  async lockChannel(
+    @Param("channelId") channelId: string,
+    @CurrentUser("id") userId: string,
+  ) {
+    const result = await this.channelsService.lockChannel(channelId, userId);
+    return {
+      message: "Channel locked successfully",
+      data: result,
+    };
+  }
+
+  @Post("channels/:channelId/unlock")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Unlock a channel (Admin only)" })
+  async unlockChannel(
+    @Param("channelId") channelId: string,
+    @CurrentUser("id") userId: string,
+  ) {
+    const result = await this.channelsService.unlockChannel(channelId, userId);
+    return {
+      message: "Channel unlocked successfully",
+      data: result,
+    };
+  }
+
+  @Delete("channels/:channelId")
+  @ApiOperation({
+    summary:
+      "Soft-delete a channel according to retention policy (Workspace Owner/Admin or Creator only)",
+  })
+  async deleteChannel(
+    @Param("channelId") channelId: string,
+    @CurrentUser("id") userId: string,
+  ) {
+    const result = await this.channelsService.deleteChannel(channelId, userId);
+    return {
+      message: "Channel deleted successfully",
       data: result,
     };
   }

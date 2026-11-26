@@ -13,10 +13,11 @@ export class SearchService {
 
     const cleanQuery = query.trim();
 
-    // 1. Search channels accessible to user
+    // 1. Search channels accessible to user (excluding soft-deleted channels)
     const channels = await this.prisma.channel.findMany({
       where: {
         workspaceId,
+        deletedAt: null,
         isArchived: false,
         name: { contains: cleanQuery, mode: "insensitive" },
         OR: [
@@ -36,7 +37,7 @@ export class SearchService {
       take: 10,
     });
 
-    // 2. Search messages in accessible channels & user conversations
+    // 2. Search messages in accessible channels & user conversations (excluding soft-deleted channels)
     const messages = await this.prisma.message.findMany({
       where: {
         deletedAt: null,
@@ -46,6 +47,7 @@ export class SearchService {
           {
             channel: {
               workspaceId,
+              deletedAt: null,
               type: ChannelType.PUBLIC,
             },
           },
@@ -53,6 +55,7 @@ export class SearchService {
           {
             channel: {
               workspaceId,
+              deletedAt: null,
               type: ChannelType.PRIVATE,
               members: { some: { userId } },
             },

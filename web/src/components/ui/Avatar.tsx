@@ -7,7 +7,7 @@ interface AvatarProps {
   name?: string | null;
   src?: string | null;
   size?: "sm" | "md" | "lg" | "xl";
-  status?: "ONLINE" | "AWAY" | "OFFLINE";
+  status?: "ONLINE" | "AWAY" | "OFFLINE" | "DND";
   className?: string;
 }
 
@@ -36,17 +36,26 @@ export const Avatar: React.FC<AvatarProps> = ({
     ONLINE: "bg-emerald-500",
     AWAY: "bg-amber-500",
     OFFLINE: "bg-slate-400",
+    DND: "bg-rose-500",
   };
+
+  const [hasError, setHasError] = React.useState(false);
+
+  React.useEffect(() => {
+    setHasError(false);
+  }, [src]);
 
   const initials = getInitials(name);
   const bgColor = getAvatarColor(name);
 
   return (
     <div className={cn("relative inline-flex flex-shrink-0", className)}>
-      {src ? (
+      {src && !hasError ? (
         <img
           src={src}
           alt={name || "Avatar"}
+          referrerPolicy="no-referrer"
+          onError={() => setHasError(true)}
           className={cn(
             "rounded-lg object-cover shadow-sm",
             sizeClasses[size],
@@ -67,8 +76,10 @@ export const Avatar: React.FC<AvatarProps> = ({
       {status && (
         <span
           className={cn(
-            "absolute -bottom-0.5 -right-0.5 rounded-full border-white dark:border-slate-900",
-            statusColors[status],
+            "absolute -bottom-0.5 -right-0.5 rounded-full",
+            status === "OFFLINE"
+              ? "border border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-900"
+              : cn(statusColors[status], "border-white dark:border-slate-900"),
             statusDotSizes[size],
           )}
         />

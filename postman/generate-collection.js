@@ -18,7 +18,31 @@ pm.test("Response follows standard envelope", function () {
 });
 `;
 
-function makeRequest(name, method, urlPath, headers, body, testScript, desc = "") {
+function parseUrl(urlPath) {
+  if (!urlPath) {
+    return { raw: "{{uploadUrl}}" };
+  }
+  const [baseAndPath, queryString] = urlPath.split("?");
+  const segments = baseAndPath.replace(/^\//, "").split("/").map(s => s.startsWith(":") ? `{{${s.slice(1)}}}` : s);
+  const query = [];
+  if (queryString) {
+    queryString.split("&").forEach(pair => {
+      const [k, v] = pair.split("=");
+      query.push({ key: k, value: v || "" });
+    });
+  }
+  const urlObj = {
+    raw: `{{baseUrl}}${urlPath}`,
+    host: ["{{baseUrl}}"],
+    path: segments
+  };
+  if (query.length > 0) {
+    urlObj.query = query;
+  }
+  return urlObj;
+}
+
+function makeRequest(name, method, urlPath, headers, body, testScript, desc = "", preRequestScript = null) {
   const headerArr = [];
   if (headers.auth === "A") {
     headerArr.push({ key: "Authorization", value: "Bearer {{accessTokenA}}", type: "text" });
@@ -36,11 +60,7 @@ function makeRequest(name, method, urlPath, headers, body, testScript, desc = ""
     request: {
       method,
       header: headerArr,
-      url: {
-        raw: `{{baseUrl}}${urlPath}`,
-        host: ["{{baseUrl}}"],
-        path: urlPath.replace(/^\//, "").split("/").map(segment => segment.startsWith(":") ? `{{${segment.slice(1)}}}` : segment)
-      },
+      url: parseUrl(urlPath),
       description: desc
     },
     response: []
@@ -60,16 +80,24 @@ function makeRequest(name, method, urlPath, headers, body, testScript, desc = ""
     }
   }
 
-  if (testScript) {
-    req.event = [
-      {
-        listen: "test",
-        script: {
-          exec: testScript.trim().split("\n"),
-          type: "text/javascript"
-        }
+  req.event = [];
+  if (preRequestScript) {
+    req.event.push({
+      listen: "prerequest",
+      script: {
+        exec: preRequestScript.trim().split("\n"),
+        type: "text/javascript"
       }
-    ];
+    });
+  }
+  if (testScript) {
+    req.event.push({
+      listen: "test",
+      script: {
+        exec: testScript.trim().split("\n"),
+        type: "text/javascript"
+      }
+    });
   }
 
   return req;
@@ -372,7 +400,7 @@ pm.expect(Array.isArray(jsonData.data)).to.be.true;
           { auth: "A" },
           {
             name: "Acme Engineering",
-            slug: "acme-engineering-" + Date.now()
+            slug: "acme-engineering-{{$timestamp}}"
           },
           `
 ${standardEnvelopeTest}
@@ -589,10 +617,105 @@ pm.expect(Array.isArray(jsonData.data)).to.be.true;
           "/api/v1/channels/{{privateChannelId}}/members",
           { auth: "A" },
           {
-            userId: "{{userIdB}}"
+            userId: "{{userIdB}}",
+            role: "MEMBER"
           },
           `
 ${standardEnvelopeTest}
+          `
+        ),
+        makeRequest(
+          "08 - Add Members in Batch",
+          "POST",
+          "/api/v1/channels/{{privateChannelId}}/members/batch",
+          { auth: "A" },
+          {
+            userIds: ["{{userIdB}}"],
+            role: "MEMBER"
+          },
+          `
+${standardEnvelopeTest}
+var jsonData = pm.response.json();
+pm.expect(jsonData.data).to.have.property("addedCount");
+pm.expect(jsonData.data).to.have.property("skippedCount");
+pm.expect(jsonData.data).to.have.property("rejectedCount");
+          `
+        ),
+        makeRequest(
+          "09 - Bulk-Add Workspace Members",
+          "POST",
+          "/api/v1/channels/{{channelId}}/members/bulk-workspace",
+          { auth: "A" },
+          {
+            role: "MEMBER",
+            limit: 100
+          },
+          `
+${standardEnvelopeTest}
+var jsonData = pm.response.json();
+pm.expect(jsonData.data).to.have.property("addedCount");
+          `
+        ),
+        makeRequest(
+          "10 - Promote/Demote Member Role",
+          "PATCH",
+          "/api/v1/channels/{{privateChannelId}}/members/{{userIdB}}/role",
+          { auth: "A" },
+          {
+            role: "ADMIN"
+          },
+          `
+${standardEnvelopeTest}
+var jsonData = pm.response.json();
+pm.expect(jsonData.data.role).to.eql("ADMIN");
+          `
+        ),
+        makeRequest(
+          "11 - Lock Channel",
+          "POST",
+          "/api/v1/channels/{{privateChannelId}}/lock",
+          { auth: "A", contentType: false },
+          null,
+          `
+${standardEnvelopeTest}
+var jsonData = pm.response.json();
+pm.expect(jsonData.data.locked).to.be.true;
+          `
+        ),
+        makeRequest(
+          "12 - Unlock Channel",
+          "POST",
+          "/api/v1/channels/{{privateChannelId}}/unlock",
+          { auth: "A", contentType: false },
+          null,
+          `
+${standardEnvelopeTest}
+var jsonData = pm.response.json();
+pm.expect(jsonData.data.unlocked).to.be.true;
+          `
+        ),
+        makeRequest(
+          "13 - Archive Channel",
+          "POST",
+          "/api/v1/channels/{{privateChannelId}}/archive",
+          { auth: "A", contentType: false },
+          null,
+          `
+${standardEnvelopeTest}
+var jsonData = pm.response.json();
+pm.expect(jsonData.data.archived).to.be.true;
+          `
+        ),
+        makeRequest(
+          "14 - Unarchive Channel",
+          "POST",
+          "/api/v1/channels/{{privateChannelId}}/unarchive",
+          { auth: "A", contentType: false },
+          null,
+          `
+${standardEnvelopeTest}
+var jsonData = pm.response.json();
+pm.expect(jsonData.data.unarchived).to.be.true;
           `
         )
       ]
@@ -1053,7 +1176,7 @@ pm.expect(jsonData.message).to.include("prohibited for security");
           "03 - Negative: Access Protected Route with Malformed Token (Expect 401 Unauthorized)",
           "GET",
           "/api/v1/auth/me",
-          { customAuth: "Bearer malformed.invalid.token", contentType: false },
+          { customAuth: "Bearer {{malformedToken}}", contentType: false },
           null,
           `
 pm.test("Status code is 401 Unauthorized", function () {
@@ -1061,7 +1184,9 @@ pm.test("Status code is 401 Unauthorized", function () {
 });
 var jsonData = pm.response.json();
 pm.expect(jsonData.success).to.be.false;
-          `
+          `,
+          "Test authentication rejection when a malformed or invalid JWT bearer token is supplied",
+          `pm.variables.set("malformedToken", "invalid.mock.token");`
         ),
         makeRequest(
           "04 - Token Rotation: Refresh Token B (Expect 200 OK)",
@@ -1120,10 +1245,16 @@ ${standardEnvelopeTest}
 const attachmentsFolder = collection.item.find(f => f.name === "11 - Attachments");
 const putRequest = attachmentsFolder.item.find(i => i.name.startsWith("02 - Direct HTTP Binary Upload"));
 putRequest.request.url = {
-  raw: "{{uploadUrl}}",
-  host: ["{{uploadUrl}}"]
+  raw: "{{uploadUrl}}"
 };
 
 const outputPath = path.join(__dirname, "SLAC_Local_API.postman_collection.json");
 fs.writeFileSync(outputPath, JSON.stringify(collection, null, 2), "utf8");
 console.log("Successfully generated Postman Collection at:", outputPath);
+
+const downloadsCol = path.join(process.env.HOME || "", "Downloads", "SLAC_Local_API.postman_collection.json");
+const downloadsEnv = path.join(process.env.HOME || "", "Downloads", "SLAC_Local_Environment.postman_environment.json");
+const envPath = path.join(__dirname, "SLAC_Local_Environment.postman_environment.json");
+fs.copyFileSync(outputPath, downloadsCol);
+fs.copyFileSync(envPath, downloadsEnv);
+console.log("Copied latest collection and environment to ~/Downloads/");

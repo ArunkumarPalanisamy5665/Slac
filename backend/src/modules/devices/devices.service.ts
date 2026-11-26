@@ -25,6 +25,20 @@ export class DevicesService {
     return device;
   }
 
+  async listUserDevices(userId: string) {
+    return this.prisma.deviceToken.findMany({
+      where: { userId },
+      orderBy: { lastActiveAt: "desc" },
+      select: {
+        id: true,
+        platform: true,
+        token: true,
+        lastActiveAt: true,
+        createdAt: true,
+      },
+    });
+  }
+
   async unregisterDevice(userId: string, token: string) {
     await this.prisma.deviceToken.deleteMany({
       where: {

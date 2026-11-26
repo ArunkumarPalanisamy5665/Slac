@@ -34,6 +34,24 @@ export class MessagesService {
     authorId: string,
     dto: SendMessageDto,
   ) {
+    // 0. Channel validity, lock, and archive checks
+    const channel = await this.prisma.channel.findUnique({
+      where: { id: channelId },
+    });
+    if (!channel || channel.deletedAt) {
+      throw new NotFoundException("Channel not found");
+    }
+    if (channel.isArchived) {
+      throw new ForbiddenException(
+        "Cannot send messages to an archived channel",
+      );
+    }
+    if (channel.isLocked) {
+      throw new ForbiddenException(
+        "Channel is locked. Message posting is temporarily disabled",
+      );
+    }
+
     // 1. Author must be a member of the channel
     const membership = await this.prisma.channelMembership.findUnique({
       where: {
@@ -98,8 +116,21 @@ export class MessagesService {
         },
         reactions: true,
         locationShare: true,
+        attachments: true,
       },
     });
+
+    if (dto.attachmentIds && dto.attachmentIds.length > 0) {
+      await this.prisma.attachment.updateMany({
+        where: { id: { in: dto.attachmentIds }, uploaderId: authorId },
+        data: { messageId: message.id },
+      });
+      // Refresh message attachments
+      const attached = await this.prisma.attachment.findMany({
+        where: { messageId: message.id },
+      });
+      (message as any).attachments = attached;
+    }
 
     if (this.realtimeGateway?.server) {
       this.realtimeGateway.server
@@ -188,6 +219,7 @@ export class MessagesService {
           },
           reactions: true,
           locationShare: true,
+          attachments: true,
         },
       }),
       this.prisma.conversation.update({
@@ -196,10 +228,44 @@ export class MessagesService {
       }),
     ]);
 
+    if (dto.attachmentIds && dto.attachmentIds.length > 0) {
+      await this.prisma.attachment.updateMany({
+        where: { id: { in: dto.attachmentIds }, uploaderId: authorId },
+        data: { messageId: message.id },
+      });
+      const attached = await this.prisma.attachment.findMany({
+        where: { messageId: message.id },
+      });
+      (message as any).attachments = attached;
+    }
+
+    // Touch conversation updatedAt so it floats to the top of side menu in real time
+    await this.prisma.conversation
+      .update({
+        where: { id: conversationId },
+        data: { updatedAt: new Date() },
+      })
+      .catch(() => {});
+
     if (this.realtimeGateway?.server) {
       this.realtimeGateway.server
         .to(`conversation:${conversationId}`)
         .emit("message:new", message);
+
+      // Broadcast to all conversation members' user rooms so side menu updates dynamically
+      this.prisma.conversationMembership
+        .findMany({
+          where: { conversationId },
+          select: { userId: true },
+        })
+        .then((memberships) => {
+          memberships.forEach((m) => {
+            this.realtimeGateway?.server
+              ?.to(`user:${m.userId}`)
+              .emit("message:new", message);
+          });
+        })
+        .catch(() => {});
     }
 
     if (this.notificationsService) {
@@ -221,7 +287,16 @@ export class MessagesService {
     cursor?: string,
     limit = 50,
   ) {
-    // Verify membership or public channel access in same workspace
+    // 0. Verify channel existence and soft-delete state
+    const channel = await this.prisma.channel.findUnique({
+      where: { id: channelId },
+      select: { workspaceId: true, type: true, deletedAt: true },
+    });
+    if (!channel || channel.deletedAt) {
+      throw new NotFoundException("Channel not found");
+    }
+
+    // 1. Verify membership or public channel access in same workspace
     const membership = await this.prisma.channelMembership.findUnique({
       where: {
         channelId_userId: {
@@ -231,11 +306,7 @@ export class MessagesService {
       },
     });
     if (!membership) {
-      const channel = await this.prisma.channel.findUnique({
-        where: { id: channelId },
-        select: { workspaceId: true, type: true },
-      });
-      if (channel && channel.type === ChannelType.PUBLIC) {
+      if (channel.type === ChannelType.PUBLIC) {
         const wsMember = await this.prisma.workspaceMembership.findUnique({
           where: {
             workspaceId_userId: {
@@ -250,9 +321,28 @@ export class MessagesService {
           );
         }
       } else {
-        throw new ForbiddenException(
-          "You must be a member of this channel to read messages",
-        );
+        const removedAuditLogs = await this.prisma.auditLog.findMany({
+          where: {
+            workspaceId: channel.workspaceId,
+            action: "CHANNEL_MEMBER_REMOVE",
+            targetId: userId,
+          },
+          select: { metadata: true },
+        }).catch(() => []);
+
+        const removedChannelIds: string[] = removedAuditLogs
+          .map((log: any) => (log.metadata as any)?.channelId)
+          .filter(Boolean);
+
+        const hasHistory = await this.prisma.message.findFirst({
+          where: { channelId, authorId: userId },
+        }).catch(() => null);
+
+        if (!removedChannelIds.includes(channelId) && !hasHistory) {
+          throw new ForbiddenException(
+            "You must be a member of this channel to read messages",
+          );
+        }
       }
     }
 
@@ -269,6 +359,7 @@ export class MessagesService {
           select: { id: true, emoji: true, userId: true },
         },
         locationShare: true,
+        attachments: true,
         _count: {
           select: { replies: true },
         },
@@ -287,8 +378,36 @@ export class MessagesService {
       nextCursor = nextItem ? nextItem.id : null;
     }
 
+    const readReceipts = await this.prisma.readReceipt.findMany({
+      where: { channelId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            displayName: true,
+            avatarUrl: true,
+            privacySetting: {
+              select: { showReadReceipts: true },
+            },
+          },
+        },
+      },
+    });
+
     return {
       messages: messages.reverse(), // Client friendly ascending order
+      readReceipts: readReceipts
+        .filter((r) => r.user.privacySetting?.showReadReceipts !== false)
+        .map((r) => ({
+          userId: r.userId,
+          lastReadMessageId: r.lastReadMessageId,
+          lastReadAt: r.lastReadAt.toISOString(),
+          user: {
+            id: r.user.id,
+            displayName: r.user.displayName,
+            avatarUrl: r.user.avatarUrl,
+          },
+        })),
       nextCursor,
     };
   }
@@ -324,6 +443,7 @@ export class MessagesService {
           select: { id: true, emoji: true, userId: true },
         },
         locationShare: true,
+        attachments: true,
         _count: {
           select: { replies: true },
         },
@@ -342,8 +462,36 @@ export class MessagesService {
       nextCursor = nextItem ? nextItem.id : null;
     }
 
+    const readReceipts = await this.prisma.readReceipt.findMany({
+      where: { conversationId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            displayName: true,
+            avatarUrl: true,
+            privacySetting: {
+              select: { showReadReceipts: true },
+            },
+          },
+        },
+      },
+    });
+
     return {
       messages: messages.reverse(),
+      readReceipts: readReceipts
+        .filter((r) => r.user.privacySetting?.showReadReceipts !== false)
+        .map((r) => ({
+          userId: r.userId,
+          lastReadMessageId: r.lastReadMessageId,
+          lastReadAt: r.lastReadAt.toISOString(),
+          user: {
+            id: r.user.id,
+            displayName: r.user.displayName,
+            avatarUrl: r.user.avatarUrl,
+          },
+        })),
       nextCursor,
     };
   }
@@ -359,6 +507,23 @@ export class MessagesService {
 
     if (message.authorId !== userId) {
       throw new ForbiddenException("Only the author can edit this message");
+    }
+
+    if (message.channelId) {
+      const channel = await this.prisma.channel.findUnique({
+        where: { id: message.channelId },
+      });
+      if (channel) {
+        if (channel.deletedAt) throw new NotFoundException("Channel not found");
+        if (channel.isArchived)
+          throw new ForbiddenException(
+            "Cannot edit messages in an archived channel",
+          );
+        if (channel.isLocked)
+          throw new ForbiddenException(
+            "Cannot edit messages in a locked channel",
+          );
+      }
     }
 
     const updated = await this.prisma.message.update({
@@ -437,10 +602,29 @@ export class MessagesService {
       const room = message.channelId
         ? `channel:${message.channelId}`
         : `conversation:${message.conversationId}`;
-      this.realtimeGateway.server.to(room).emit("message:deleted", {
+      const payload = {
         id: messageId,
+        channelId: message.channelId,
+        conversationId: message.conversationId,
         deletedAt: new Date().toISOString(),
-      });
+      };
+      this.realtimeGateway.server.to(room).emit("message:deleted", payload);
+
+      if (message.conversationId) {
+        this.prisma.conversationMembership
+          .findMany({
+            where: { conversationId: message.conversationId },
+            select: { userId: true },
+          })
+          .then((memberships) => {
+            memberships.forEach((m) => {
+              this.realtimeGateway?.server
+                ?.to(`user:${m.userId}`)
+                .emit("message:deleted", payload);
+            });
+          })
+          .catch(() => {});
+      }
     }
 
     return { deleted: true };
@@ -452,6 +636,23 @@ export class MessagesService {
     });
     if (!message || message.deletedAt) {
       throw new NotFoundException("Message not found");
+    }
+
+    if (message.channelId) {
+      const channel = await this.prisma.channel.findUnique({
+        where: { id: message.channelId },
+      });
+      if (channel) {
+        if (channel.deletedAt) throw new NotFoundException("Channel not found");
+        if (channel.isArchived)
+          throw new ForbiddenException(
+            "Cannot add reactions in an archived channel",
+          );
+        if (channel.isLocked)
+          throw new ForbiddenException(
+            "Cannot add reactions in a locked channel",
+          );
+      }
     }
 
     const reaction = await this.prisma.messageReaction.upsert({
@@ -516,7 +717,20 @@ export class MessagesService {
   }
 
   async markChannelRead(channelId: string, userId: string, dto: MarkReadDto) {
-    await this.prisma.readReceipt.upsert({
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        displayName: true,
+        avatarUrl: true,
+        privacySetting: {
+          select: { showReadReceipts: true },
+        },
+      },
+    });
+
+    const now = new Date();
+    const receipt = await this.prisma.readReceipt.upsert({
       where: {
         userId_channelId: {
           userId,
@@ -527,15 +741,32 @@ export class MessagesService {
         userId,
         channelId,
         lastReadMessageId: dto.messageId,
-        lastReadAt: new Date(),
+        lastReadAt: now,
       },
       update: {
         lastReadMessageId: dto.messageId,
-        lastReadAt: new Date(),
+        lastReadAt: now,
       },
     });
 
-    return { marked: true };
+    const sendsReceipts = user?.privacySetting?.showReadReceipts ?? true;
+    if (sendsReceipts && this.realtimeGateway?.server) {
+      this.realtimeGateway.server
+        .to(`channel:${channelId}`)
+        .emit("channel:read", {
+          channelId,
+          userId,
+          lastReadMessageId: dto.messageId,
+          lastReadAt: now.toISOString(),
+          user: {
+            id: user!.id,
+            displayName: user!.displayName,
+            avatarUrl: user!.avatarUrl,
+          },
+        });
+    }
+
+    return { marked: true, receipt };
   }
 
   async markConversationRead(
@@ -543,7 +774,20 @@ export class MessagesService {
     userId: string,
     dto: MarkReadDto,
   ) {
-    await this.prisma.readReceipt.upsert({
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        displayName: true,
+        avatarUrl: true,
+        privacySetting: {
+          select: { showReadReceipts: true },
+        },
+      },
+    });
+
+    const now = new Date();
+    const receipt = await this.prisma.readReceipt.upsert({
       where: {
         userId_conversationId: {
           userId,
@@ -554,14 +798,31 @@ export class MessagesService {
         userId,
         conversationId,
         lastReadMessageId: dto.messageId,
-        lastReadAt: new Date(),
+        lastReadAt: now,
       },
       update: {
         lastReadMessageId: dto.messageId,
-        lastReadAt: new Date(),
+        lastReadAt: now,
       },
     });
 
-    return { marked: true };
+    const sendsReceipts = user?.privacySetting?.showReadReceipts ?? true;
+    if (sendsReceipts && this.realtimeGateway?.server) {
+      this.realtimeGateway.server
+        .to(`conversation:${conversationId}`)
+        .emit("conversation:read", {
+          conversationId,
+          userId,
+          lastReadMessageId: dto.messageId,
+          lastReadAt: now.toISOString(),
+          user: {
+            id: user!.id,
+            displayName: user!.displayName,
+            avatarUrl: user!.avatarUrl,
+          },
+        });
+    }
+
+    return { marked: true, receipt };
   }
 }

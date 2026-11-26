@@ -154,4 +154,18 @@ export class AuthController {
       data: user,
     };
   }
+
+  @Get("sessions")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "List active sessions with device names and device IDs",
+  })
+  async listSessions(@CurrentUser("id") userId: string) {
+    const sessions = await this.authService.listActiveSessions(userId);
+    return {
+      message: "Active sessions retrieved successfully",
+      data: sessions,
+    };
+  }
 }

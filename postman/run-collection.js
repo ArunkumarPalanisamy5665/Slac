@@ -27,7 +27,9 @@ environment.userEmailB = `bob.runner.${runId}@slac.test`;
 
 function substitute(str) {
   if (typeof str !== "string") return str;
-  return str.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (match, key) => {
+  return str.replace(/\{\{([$a-zA-Z0-9_]+)\}\}/g, (match, key) => {
+    if (key === "$timestamp") return String(Date.now());
+    if (key === "$randomUUID") return require("crypto").randomUUID();
     return environment[key] !== undefined ? environment[key] : match;
   });
 }
@@ -112,6 +114,12 @@ function createSandbox(responseCode, responseBody) {
       set: (key, val) => {
         environment[key] = val;
       }
+    },
+    variables: {
+      get: (key) => environment[key],
+      set: (key, val) => {
+        environment[key] = val;
+      }
     }
   };
 
@@ -137,6 +145,17 @@ async function run() {
     for (const item of folder.item) {
       totalRequests++;
       const reqName = item.name;
+      // Execute prerequest script if present
+      const preEvent = item.event?.find((e) => e.listen === "prerequest");
+      if (preEvent?.script?.exec) {
+        const preScript = preEvent.script.exec.join("\n");
+        const { pm } = createSandbox(200, "{}");
+        try {
+          const runPre = new Function("pm", preScript);
+          runPre(pm);
+        } catch (e) {}
+      }
+
       const method = item.request.method;
       let rawUrl = item.request.url.raw || "";
       rawUrl = substitute(rawUrl);
@@ -173,7 +192,8 @@ async function run() {
         const text = await res.text();
 
         // Run assertions
-        const testScript = item.event?.[0]?.script?.exec?.join("\n");
+        const testEvent = item.event?.find((e) => e.listen === "test");
+        const testScript = testEvent?.script?.exec?.join("\n");
         let itemPassed = true;
         let testErrors = [];
 

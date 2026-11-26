@@ -1,10 +1,14 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 import { UpdateProfileDto, UpdatePrivacyDto } from "./dto/update-profile.dto";
+import { RealtimeGateway } from "../realtime/realtime.gateway";
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly realtimeGateway?: RealtimeGateway,
+  ) {}
 
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
@@ -32,7 +36,7 @@ export class UsersService {
       data: {
         ...(dto.displayName && { displayName: dto.displayName.trim() }),
         ...(dto.avatarUrl !== undefined && { avatarUrl: dto.avatarUrl }),
-        ...(dto.statusText !== undefined && { statusText: dto.statusText }),
+        ...(dto.statusText !== undefined && { statusText: dto.statusText || null }),
       },
       select: {
         id: true,
@@ -43,6 +47,32 @@ export class UsersService {
         updatedAt: true,
       },
     });
+
+    if (this.realtimeGateway?.server) {
+      try {
+        const memberships = await this.prisma.workspaceMembership.findMany({
+          where: { userId },
+          select: { workspaceId: true },
+        });
+        const profilePayload = {
+          userId: user.id,
+          displayName: user.displayName,
+          avatarUrl: user.avatarUrl,
+          statusText: user.statusText,
+        };
+        for (const m of memberships) {
+          this.realtimeGateway.server
+            .to(`workspace:${m.workspaceId}`)
+            .emit("user:profile:updated", profilePayload);
+        }
+        this.realtimeGateway.server
+          .to(`user:${userId}`)
+          .emit("user:profile:updated", profilePayload);
+      } catch {
+        // Non-fatal socket broadcast error
+      }
+    }
+
     return user;
   }
 
@@ -57,6 +87,53 @@ export class UsersService {
         ...dto,
       },
     });
+
+    if (this.realtimeGateway?.server) {
+      try {
+        const memberships = await this.prisma.workspaceMembership.findMany({
+          where: { userId },
+          select: { workspaceId: true },
+        });
+
+        let targetStatus: "ONLINE" | "OFFLINE" = "OFFLINE";
+        const userSockets = await this.realtimeGateway.server
+          .in(`user:${userId}`)
+          .fetchSockets();
+
+        if (privacy.showOnlinePresence && userSockets.length > 0) {
+          targetStatus = "ONLINE";
+        }
+
+        // Update connected socket user data
+        for (const s of userSockets as any[]) {
+          if (s.data?.user) {
+            s.data.user.privacySetting = { showOnlinePresence: privacy.showOnlinePresence };
+          }
+        }
+
+        for (const m of memberships) {
+          this.realtimeGateway.server
+            .to(`workspace:${m.workspaceId}`)
+            .emit("presence:changed", {
+              userId,
+              status: targetStatus,
+              showOnlinePresence: privacy.showOnlinePresence,
+              lastSeenAt: new Date().toISOString(),
+            });
+
+          this.realtimeGateway.server
+            .to(`workspace:${m.workspaceId}`)
+            .emit("user:privacy:updated", {
+              userId,
+              showOnlinePresence: privacy.showOnlinePresence,
+              showReadReceipts: privacy.showReadReceipts,
+            });
+        }
+      } catch {
+        // Non-fatal broadcast error
+      }
+    }
+
     return privacy;
   }
 

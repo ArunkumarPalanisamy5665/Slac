@@ -139,11 +139,16 @@ async function run() {
     );
     const workspaceId = ws.data.data.id;
 
-    // Add Bob to workspace
-    await postJson(
-      `http://localhost:${PORT_A}/api/v1/workspaces/${workspaceId}/members`,
-      { userId: regB.data.data.id, role: "MEMBER" },
+    // Invite Bob and accept invitation to join workspace
+    const invite = await postJson(
+      `http://localhost:${PORT_A}/api/v1/workspaces/${workspaceId}/invitations`,
+      { email: emailB, role: "MEMBER" },
       tokenA
+    );
+    await postJson(
+      `http://localhost:${PORT_A}/api/v1/invitations/accept`,
+      { token: invite.data.data.token, workspaceId },
+      tokenB
     );
 
     // Get general channel

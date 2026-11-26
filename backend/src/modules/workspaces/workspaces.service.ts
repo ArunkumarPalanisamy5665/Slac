@@ -309,6 +309,12 @@ export class WorkspacesService {
             displayName: true,
             avatarUrl: true,
             statusText: true,
+            privacySetting: {
+              select: {
+                showOnlinePresence: true,
+                showReadReceipts: true,
+              },
+            },
           },
         },
       },

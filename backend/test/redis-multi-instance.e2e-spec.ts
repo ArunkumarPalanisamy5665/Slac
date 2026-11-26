@@ -91,11 +91,14 @@ describe("Distributed Multi-Instance Redis Socket.IO E2E", () => {
       .set("Authorization", `Bearer ${tokenA}`)
       .send({ name: "Redis Multi-Instance Cluster", slug: "redis-cluster" });
 
-    // Invite User B
-    await request(appA.getHttpServer())
-      .post(`/api/v1/workspaces/${ws.body.data.id}/members`)
-      .set("Authorization", `Bearer ${tokenA}`)
-      .send({ userId: regB.body.data.id, role: "MEMBER" });
+    // Add User B as workspace member
+    await prisma.workspaceMembership.create({
+      data: {
+        workspaceId: ws.body.data.id,
+        userId: regB.body.data.id,
+        role: "MEMBER",
+      },
+    });
 
     const chan = await request(appA.getHttpServer())
       .get(`/api/v1/workspaces/${ws.body.data.id}/channels`)

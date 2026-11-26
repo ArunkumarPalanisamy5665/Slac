@@ -10,10 +10,10 @@ All Postman and testing artifacts are located in the `postman/` directory:
 
 | File Path | Description |
 | :--- | :--- |
-| [postman/SLAC_Local_API.postman_collection.json](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/postman/SLAC_Local_API.postman_collection.json) | Complete Postman Collection (v2.1.0) containing **64 requests across 15 functional folders** with pre-request scripts, token extractions, and assertions. |
+| [postman/SLAC_Local_API.postman_collection.json](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/postman/SLAC_Local_API.postman_collection.json) | Complete Postman Collection (v2.1.0) containing **71 requests across 15 functional folders** with pre-request scripts, token extractions, and assertions. |
 | [postman/SLAC_Local_Environment.postman_environment.json](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/postman/SLAC_Local_Environment.postman_environment.json) | Postman Environment definition with `baseUrl`, user credentials, dynamic token holders, and entity IDs. |
 | [postman/test-socket-client.js](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/postman/test-socket-client.js) | Standalone Node.js script testing two concurrent authenticated users, channel room subscriptions, typing indicators, live broadcasts, and emoji reactions. |
-| [postman/run-collection.js](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/postman/run-collection.js) | Automated CLI collection runner executing all 64 requests against the live backend and asserting response envelopes. |
+| [postman/run-collection.js](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/postman/run-collection.js) | Automated CLI collection runner executing all 71 requests against the live backend and asserting response envelopes. |
 | [postman/generate-collection.js](file:///Users/dreamstechnologies/StudioProjects/Flutter%20Live%20Projects/slac/postman/generate-collection.js) | Generator script ensuring the Postman collection matches the NestJS DTOs and routes. |
 
 ---
@@ -141,7 +141,14 @@ The collection is organized in sequential dependency order. Each request extract
   ├── 04 - Get Channel Details
   ├── 05 - User B Joins Public Channel
   ├── 06 - List Channel Members -> Verifies User A & B
-  └── 07 - Add Member to Private Channel (User A adds User B)
+  ├── 07 - Add Member to Private Channel (User A adds User B)
+  ├── 08 - Add Members in Batch -> Returns added/skipped/rejected counts
+  ├── 09 - Bulk-Add Workspace Members -> Explicit bulk action for eligible members
+  ├── 10 - Promote/Demote Member Role -> Channel admin appointment & last-admin protection
+  ├── 11 - Lock Channel -> Blocks new messages & uploads while preserving data
+  ├── 12 - Unlock Channel -> Restores posting permissions
+  ├── 13 - Archive Channel -> Halts ordinary posting & joining
+  └── 14 - Unarchive Channel -> Re-activates channel
 07 - Conversations and Direct Messages
   ├── 01 - Create or Retrieve Direct Conversation -> Saves {{conversationId}}
   ├── 02 - List Active Conversations

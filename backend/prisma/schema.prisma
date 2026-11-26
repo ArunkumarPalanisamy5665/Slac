@@ -68,6 +68,31 @@ enum NotificationType {
   SYSTEM
 }
 
+enum CallType {
+  AUDIO
+  VIDEO
+}
+
+enum CallStatus {
+  RINGING
+  ACCEPTED
+  REJECTED
+  MISSED
+  BUSY
+  ENDED
+}
+
+enum MeetingType {
+  GROUP_CALL
+  CHANNEL_HUDDLE
+}
+
+enum ParticipantRole {
+  HOST
+  CO_HOST
+  PARTICIPANT
+}
+
 model User {
   id               String    @id @default(uuid())
   email            String    @unique
@@ -99,6 +124,11 @@ model User {
   auditLogs              AuditLog[]              @relation("AuditActor")
   privacySetting         PrivacySetting?
   notificationPreference NotificationPreference?
+
+  outgoingCalls          Call[]                  @relation("OutgoingCalls")
+  incomingCalls          Call[]                  @relation("IncomingCalls")
+  hostedMeetings         Meeting[]               @relation("HostedMeetings")
+  meetingParticipations  Participant[]
 
   @@index([email])
 }
@@ -146,6 +176,7 @@ model Workspace {
   channels      Channel[]
   conversations Conversation[]
   auditLogs     AuditLog[]
+  meetings      Meeting[]
 
   @@index([slug])
 }
@@ -191,15 +222,20 @@ model Channel {
   creatorId   String
   creator     User        @relation("ChannelCreator", fields: [creatorId], references: [id], onDelete: Restrict)
   isArchived  Boolean     @default(false)
+  isLocked    Boolean     @default(false)
+  lockedAt    DateTime?
+  deletedAt   DateTime?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
   members      ChannelMembership[]
   messages     Message[]
   readReceipts ReadReceipt[]
+  meetings     Meeting[]
 
   @@unique([workspaceId, name])
   @@index([workspaceId])
+  @@index([workspaceId, deletedAt])
 }
 
 model ChannelMembership {
@@ -403,4 +439,63 @@ model AuditLog {
 
   @@index([workspaceId, createdAt])
   @@index([actorId])
+}
+
+model Call {
+  id              String      @id @default(uuid())
+  callerId        String
+  receiverId      String
+  conversationId  String?
+  channelName     String      @unique
+  callType        CallType    @default(AUDIO)
+  status          CallStatus  @default(RINGING)
+  startedAt       DateTime    @default(now())
+  answeredAt      DateTime?
+  endedAt         DateTime?
+  duration        Int         @default(0)
+  endReason       String?
+
+  caller          User        @relation("OutgoingCalls", fields: [callerId], references: [id], onDelete: Cascade)
+  receiver        User        @relation("IncomingCalls", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([callerId])
+  @@index([receiverId])
+  @@index([status])
+  @@index([conversationId])
+}
+
+model Meeting {
+  id              String          @id @default(uuid())
+  workspaceId     String
+  channelId       String?
+  hostId          String
+  channelName     String          @unique
+  meetingType     MeetingType     @default(CHANNEL_HUDDLE)
+  status          CallStatus      @default(ACCEPTED)
+  startedAt       DateTime        @default(now())
+  endedAt         DateTime?
+
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  channel         Channel?        @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  host            User            @relation("HostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
+  participants    Participant[]
+
+  @@index([workspaceId])
+  @@index([channelId])
+  @@index([status])
+}
+
+model Participant {
+  id          String          @id @default(uuid())
+  meetingId   String
+  userId      String
+  role        ParticipantRole @default(PARTICIPANT)
+  joinedAt    DateTime        @default(now())
+  leftAt      DateTime?
+
+  meeting     Meeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, userId])
+  @@index([userId])
 }

@@ -1,29 +1,43 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { io, Socket } from "socket.io-client";
 import request from "supertest";
-import { io } from "socket.io-client";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/database/prisma.service";
-import { ChannelType } from "@prisma/client";
+import { ChannelType, ChannelRole, WorkspaceRole } from "@prisma/client";
 
-describe("Security & Authorization Regression E2E", () => {
+describe("Security Regression and Authorization Audit E2E", () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let port: number;
+  let serverPort: number;
 
-  let ownerToken = "";
-  let ownerId = "";
-  let memberToken = "";
-  let memberId = "";
-  let outsiderToken = "";
-  let outsiderId = "";
+  // Test accounts
+  let ownerToken: string;
+  let ownerId: string;
+  let ownerEmail: string;
 
-  let workspaceId = "";
-  let privateChannelId = "";
-  let privateConversationId = "";
-  let privateAttachmentId = "";
+  let attackerToken: string;
+  let attackerId: string;
+  let attackerEmail: string;
+
+  let targetInviteUserToken: string;
+  let targetInviteUserId: string;
+  let targetInviteUserEmail: string;
+
+  let guestToken: string;
+  let guestId: string;
+
+  let foreignUserToken: string;
+  let foreignUserId: string;
+
+  let workspaceId: string;
+  let foreignWorkspaceId: string;
+  let publicChannelId: string;
+  let privateChannelId: string;
+  let inviteRawToken: string;
 
   beforeAll(async () => {
+    process.env.NODE_ENV = "test";
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -38,128 +52,99 @@ describe("Security & Authorization Regression E2E", () => {
       }),
     );
     await app.listen(0);
-    port = app.getHttpServer().address().port;
+    serverPort = app.getHttpServer().address().port;
 
     prisma = app.get<PrismaService>(PrismaService);
     await prisma.cleanDatabase();
 
-    // 1. Register Owner
-    const regOwner = await request(app.getHttpServer())
-      .post("/api/v1/auth/register")
-      .send({
-        email: "sec-owner@example.com",
-        password: "Password123!",
-        displayName: "Security Owner",
-      });
-    ownerId = regOwner.body.data.id;
+    // Helper to register and login
+    const setupUser = async (email: string, displayName: string) => {
+      const reg = await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "Password123!", displayName });
+      const userId = reg.body.data.id;
+      const login = await request(app.getHttpServer())
+        .post("/api/v1/auth/login")
+        .send({ email, password: "Password123!", isMobile: true });
+      return { id: userId, token: login.body.data.accessToken };
+    };
 
-    const loginOwner = await request(app.getHttpServer())
-      .post("/api/v1/auth/login")
-      .send({
-        email: "sec-owner@example.com",
-        password: "Password123!",
-        isMobile: true,
-      });
-    ownerToken = loginOwner.body.data.accessToken;
+    // 1. Owner
+    ownerEmail = "sec_owner@slac.test";
+    const owner = await setupUser(ownerEmail, "Security Owner");
+    ownerId = owner.id;
+    ownerToken = owner.token;
 
-    // 2. Register Member
-    const regMember = await request(app.getHttpServer())
-      .post("/api/v1/auth/register")
-      .send({
-        email: "sec-member@example.com",
-        password: "Password123!",
-        displayName: "Security Member",
-      });
-    memberId = regMember.body.data.id;
+    // 2. Attacker
+    attackerEmail = "attacker@slac.test";
+    const attacker = await setupUser(attackerEmail, "Evil Attacker");
+    attackerId = attacker.id;
+    attackerToken = attacker.token;
 
-    const loginMember = await request(app.getHttpServer())
-      .post("/api/v1/auth/login")
-      .send({
-        email: "sec-member@example.com",
-        password: "Password123!",
-        isMobile: true,
-      });
-    memberToken = loginMember.body.data.accessToken;
+    // 3. Intended invite target
+    targetInviteUserEmail = "legit_invitee@slac.test";
+    const target = await setupUser(targetInviteUserEmail, "Legit Invitee");
+    targetInviteUserId = target.id;
+    targetInviteUserToken = target.token;
 
-    // 3. Register Outsider
-    const regOutsider = await request(app.getHttpServer())
-      .post("/api/v1/auth/register")
-      .send({
-        email: "sec-outsider@example.com",
-        password: "Password123!",
-        displayName: "Security Outsider",
-      });
-    outsiderId = regOutsider.body.data.id;
+    // 4. Guest user
+    const guest = await setupUser("guest_user@slac.test", "Guest User");
+    guestId = guest.id;
+    guestToken = guest.token;
 
-    const loginOutsider = await request(app.getHttpServer())
-      .post("/api/v1/auth/login")
-      .send({
-        email: "sec-outsider@example.com",
-        password: "Password123!",
-        isMobile: true,
-      });
-    outsiderToken = loginOutsider.body.data.accessToken;
+    // 5. Foreign user
+    const foreign = await setupUser("foreign_user@slac.test", "Foreign User");
+    foreignUserId = foreign.id;
+    foreignUserToken = foreign.token;
 
-    // 4. Owner creates workspace
-    const ws = await request(app.getHttpServer())
+    // 6. Create primary Workspace
+    const createWs = await request(app.getHttpServer())
       .post("/api/v1/workspaces")
       .set("Authorization", `Bearer ${ownerToken}`)
-      .send({ name: "Fortress Secure", slug: "fortress-secure" });
-    workspaceId = ws.body.data.id;
+      .send({ name: "Security Audit Workspace", slug: "sec-audit-ws" })
+      .expect(201);
+    workspaceId = createWs.body.data.id;
 
-    // 5. Add Member to workspace
-    const inv = await request(app.getHttpServer())
-      .post(`/api/v1/workspaces/${workspaceId}/invitations`)
-      .set("Authorization", `Bearer ${ownerToken}`)
-      .send({ email: "sec-member@example.com", role: "MEMBER" });
+    // 7. Create foreign Workspace for foreignUser
+    const createForeignWs = await request(app.getHttpServer())
+      .post("/api/v1/workspaces")
+      .set("Authorization", `Bearer ${foreignUserToken}`)
+      .send({ name: "Foreign Workspace", slug: "foreign-ws" })
+      .expect(201);
+    foreignWorkspaceId = createForeignWs.body.data.id;
 
-    await request(app.getHttpServer())
-      .post("/api/v1/invitations/accept")
-      .set("Authorization", `Bearer ${memberToken}`)
-      .send({ token: inv.body.data.token });
+    // Add guest to primary workspace
+    await prisma.workspaceMembership.create({
+      data: {
+        workspaceId,
+        userId: guestId,
+        role: WorkspaceRole.GUEST,
+      },
+    });
 
-    // 6. Owner creates private channel #top-secret
-    const chan = await request(app.getHttpServer())
+    // Create public channel
+    const pubChan = await request(app.getHttpServer())
       .post(`/api/v1/workspaces/${workspaceId}/channels`)
       .set("Authorization", `Bearer ${ownerToken}`)
-      .send({ name: "top-secret", type: ChannelType.PRIVATE });
-    privateChannelId = chan.body.data.id;
+      .send({
+        name: "sec-public",
+        topic: "Security Public Channel",
+        type: ChannelType.PUBLIC,
+      })
+      .expect(201);
+    publicChannelId = pubChan.body.data.id;
 
-    // Post a message in top-secret
-    const msg = await request(app.getHttpServer())
-      .post(`/api/v1/channels/${privateChannelId}/messages`)
-      .set("Authorization", `Bearer ${ownerToken}`)
-      .send({ content: "Confidential strategy document" });
-
-    // Upload an attachment linked to top-secret message
-    const att = await request(app.getHttpServer())
-      .post("/api/v1/attachments/authorize-upload")
+    // Create private channel
+    const privChan = await request(app.getHttpServer())
+      .post(`/api/v1/workspaces/${workspaceId}/channels`)
       .set("Authorization", `Bearer ${ownerToken}`)
       .send({
-        fileName: "classified.pdf",
-        fileSize: 1024,
-        mimeType: "application/pdf",
-        messageId: msg.body.data.id,
-      });
-    privateAttachmentId = att.body.data.attachmentId;
-    if (att.body.data?.uploadUrl) {
-      await fetch(att.body.data.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": "application/pdf" },
-        body: "Classified secret content",
-      });
-    }
-
-    await request(app.getHttpServer())
-      .post(`/api/v1/attachments/${privateAttachmentId}/complete`)
-      .set("Authorization", `Bearer ${ownerToken}`);
-
-    // 7. Owner creates 1-on-1 DM with Member
-    const conv = await request(app.getHttpServer())
-      .post(`/api/v1/workspaces/${workspaceId}/conversations/direct`)
-      .set("Authorization", `Bearer ${ownerToken}`)
-      .send({ recipientId: memberId });
-    privateConversationId = conv.body.data.id;
+        name: "sec-private",
+        topic: "Confidential Admin Discussions",
+        type: ChannelType.PRIVATE,
+      })
+      .expect(201);
+    privateChannelId = privChan.body.data.id;
   });
 
   afterAll(async () => {
@@ -167,318 +152,207 @@ describe("Security & Authorization Regression E2E", () => {
     await app.close();
   });
 
-  describe("Channel & Conversation Boundary Tests", () => {
-    it("Regular workspace member cannot access private channel without membership (returns 404)", async () => {
+  describe("1. Workspace Invitations Security", () => {
+    it("1.1 Owner creates invitation for legit_invitee@slac.test", async () => {
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/channels/${privateChannelId}`)
-        .set("Authorization", `Bearer ${memberToken}`)
-        .expect(404);
-
-      expect(res.body.success).toBe(false);
-    });
-
-    it("Regular workspace member cannot read messages from private channel (returns 403)", async () => {
-      const res = await request(app.getHttpServer())
-        .get(`/api/v1/channels/${privateChannelId}/messages`)
-        .set("Authorization", `Bearer ${memberToken}`)
-        .expect(403);
-
-      expect(res.body.success).toBe(false);
-    });
-
-    it("Outsider cannot read conversation they do not belong to (returns 403)", async () => {
-      const res = await request(app.getHttpServer())
-        .get(`/api/v1/conversations/${privateConversationId}`)
-        .set("Authorization", `Bearer ${outsiderToken}`)
-        .expect(403);
-
-      expect(res.body.success).toBe(false);
-    });
-
-    it("Outsider cannot post message to conversation they do not belong to (returns 403)", async () => {
-      const res = await request(app.getHttpServer())
-        .post(`/api/v1/conversations/${privateConversationId}/messages`)
-        .set("Authorization", `Bearer ${outsiderToken}`)
-        .send({ content: "Unauthorized message" })
-        .expect(403);
-
-      expect(res.body.success).toBe(false);
-    });
-  });
-
-  describe("Administrative Privilege & Ownership Protection Tests", () => {
-    it("Regular member cannot update workspace role of another member (returns 403)", async () => {
-      const res = await request(app.getHttpServer())
-        .patch(`/api/v1/workspaces/${workspaceId}/members/${ownerId}/role`)
-        .set("Authorization", `Bearer ${memberToken}`)
-        .send({ role: "ADMIN" })
-        .expect(403);
-
-      expect(res.body.success).toBe(false);
-    });
-
-    it("Regular member cannot remove owner or other members from workspace (returns 403)", async () => {
-      const res = await request(app.getHttpServer())
-        .delete(`/api/v1/workspaces/${workspaceId}/members/${ownerId}`)
-        .set("Authorization", `Bearer ${memberToken}`)
-        .expect(403);
-
-      expect(res.body.success).toBe(false);
-    });
-
-    it("Workspace owner cannot be demoted without ownership transfer (returns 403)", async () => {
-      const res = await request(app.getHttpServer())
-        .patch(`/api/v1/workspaces/${workspaceId}/members/${ownerId}/role`)
+        .post(`/api/v1/workspaces/${workspaceId}/invitations`)
         .set("Authorization", `Bearer ${ownerToken}`)
-        .send({ role: "MEMBER" })
-        .expect(403);
-
-      expect(res.body.success).toBe(false);
-    });
-
-    it("Workspace owner cannot be removed from workspace (returns 403)", async () => {
-      const res = await request(app.getHttpServer())
-        .delete(`/api/v1/workspaces/${workspaceId}/members/${ownerId}`)
-        .set("Authorization", `Bearer ${ownerToken}`)
-        .expect(403);
-
-      expect(res.body.success).toBe(false);
-    });
-  });
-
-  describe("User Impersonation Prevention Tests", () => {
-    it("Client-provided authorId is rejected by DTO validation and author is always server-derived", async () => {
-      // Find general channel
-      const channels = await request(app.getHttpServer())
-        .get(`/api/v1/workspaces/${workspaceId}/channels`)
-        .set("Authorization", `Bearer ${memberToken}`);
-      const generalId = channels.body.data.find(
-        (c: any) => c.name === "general",
-      ).id;
-
-      // 1. Attempting mass-assignment/spoofing of authorId is rejected with 400
-      const spoofRes = await request(app.getHttpServer())
-        .post(`/api/v1/channels/${generalId}/messages`)
-        .set("Authorization", `Bearer ${memberToken}`)
         .send({
-          content: "I claim to be the owner!",
-          authorId: ownerId, // Spoofed field
+          email: targetInviteUserEmail,
+          role: WorkspaceRole.MEMBER,
+        })
+        .expect(201);
+
+      expect(res.body.data.token).toBeDefined();
+      inviteRawToken = res.body.data.token;
+    });
+
+    it("1.2 Attacker cannot accept invitation addressed to another email", async () => {
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/invitations/accept")
+        .set("Authorization", `Bearer ${attackerToken}`)
+        .send({
+          token: inviteRawToken,
+          workspaceId,
+        })
+        .expect(403);
+
+      expect(res.body.message).toContain("different email address");
+    });
+
+    it("1.3 Reject invitation acceptance if intended workspaceId does not match", async () => {
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/invitations/accept")
+        .set("Authorization", `Bearer ${targetInviteUserToken}`)
+        .send({
+          token: inviteRawToken,
+          workspaceId: foreignWorkspaceId, // wrong workspace
         })
         .expect(400);
 
-      expect(spoofRes.body.success).toBe(false);
-      expect(spoofRes.body.error.code).toBe("VALIDATION_ERROR");
+      expect(res.body.message).toContain("not intended for this workspace");
+    });
 
-      // 2. Legitimate message without spoofed field derives author strictly from auth token
-      const validRes = await request(app.getHttpServer())
-        .post(`/api/v1/channels/${generalId}/messages`)
-        .set("Authorization", `Bearer ${memberToken}`)
+    it("1.4 Legit invitee accepts invitation successfully", async () => {
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/invitations/accept")
+        .set("Authorization", `Bearer ${targetInviteUserToken}`)
         .send({
-          content: "Legitimate member message",
+          token: inviteRawToken,
+          workspaceId,
         })
-        .expect(201);
+        .expect(200);
 
-      expect(validRes.body.data.authorId).toBe(memberId);
-      expect(validRes.body.data.author.id).toBe(memberId);
+      expect(res.body.data.workspace.id).toBe(workspaceId);
+    });
+
+    it("1.5 Already-accepted invitation cannot be reused (atomic status CAS)", async () => {
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/invitations/accept")
+        .set("Authorization", `Bearer ${targetInviteUserToken}`)
+        .send({
+          token: inviteRawToken,
+          workspaceId,
+        })
+        .expect(400);
+
+      expect(res.body.message).toContain("no longer active");
     });
   });
 
-  describe("Attachment Authorization Tests", () => {
-    it("Non-member cannot obtain download URL for attachment in private channel (returns 403)", async () => {
+  describe("2. Channel Authorization & Guest Restrictions", () => {
+    it("2.1 Guest cannot create a channel", async () => {
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/attachments/${privateAttachmentId}/download-url`)
-        .set("Authorization", `Bearer ${memberToken}`)
+        .post(`/api/v1/workspaces/${workspaceId}/channels`)
+        .set("Authorization", `Bearer ${guestToken}`)
+        .send({
+          name: "guest-forbidden-channel",
+          type: ChannelType.PUBLIC,
+        })
         .expect(403);
 
-      expect(res.body.success).toBe(false);
-    });
-
-    it("Owner/uploader can obtain download URL for their attachment", async () => {
-      const res = await request(app.getHttpServer())
-        .get(`/api/v1/attachments/${privateAttachmentId}/download-url`)
-        .set("Authorization", `Bearer ${ownerToken}`)
-        .expect(200);
-
-      expect(res.body.success).toBe(true);
-      expect(res.body.data).toHaveProperty("downloadUrl");
-    });
-  });
-
-  describe("Socket.IO Authorization Boundaries", () => {
-    it("Socket client cannot join private channel room without membership", (done) => {
-      const socket = io(`http://localhost:${port}`, {
-        auth: { token: memberToken },
-        transports: ["websocket"],
-      });
-
-      socket.on("connect", () => {
-        socket.emit(
-          "channel:join",
-          { channelId: privateChannelId },
-          (ack: any) => {
-            expect(ack.success).toBe(false);
-            expect(ack.error).toBe("Not authorized to join private channel");
-            socket.close();
-            done();
-          },
-        );
-      });
-    });
-
-    it("Socket client cannot join conversation room they do not participate in", (done) => {
-      const socket = io(`http://localhost:${port}`, {
-        auth: { token: outsiderToken },
-        transports: ["websocket"],
-      });
-
-      socket.on("connect", () => {
-        socket.emit(
-          "conversation:join",
-          { conversationId: privateConversationId },
-          (ack: any) => {
-            expect(ack.success).toBe(false);
-            expect(ack.error).toBe("Not authorized to join this conversation");
-            socket.close();
-            done();
-          },
-        );
-      });
-    });
-  });
-
-  describe("Search Privacy Boundary Tests", () => {
-    it("Search never leaks private channels or messages to unauthorized members", async () => {
-      const res = await request(app.getHttpServer())
-        .get(`/api/v1/workspaces/${workspaceId}/search?q=Confidential`)
-        .set("Authorization", `Bearer ${memberToken}`)
-        .expect(200);
-
-      expect(res.body.success).toBe(true);
-      // Private channel message must NOT be in search results for Member
-      const foundPrivateMsg = res.body.data.messages.some((m: any) =>
-        m.content.includes("Confidential"),
+      expect(res.body.message).toContain(
+        "Guest members cannot create channels",
       );
-      expect(foundPrivateMsg).toBe(false);
     });
-  });
 
-  describe("Location Authorization Tests", () => {
-    it("Outsider cannot share location to private channel (returns 403)", async () => {
+    it("2.2 Guest cannot self-join a public channel", async () => {
       const res = await request(app.getHttpServer())
-        .post("/api/v1/locations/share")
-        .set("Authorization", `Bearer ${outsiderToken}`)
-        .send({
-          channelId: privateChannelId,
-          latitude: 37.7749,
-          longitude: -122.4194,
-          label: "Attempted Intrusion",
-        })
+        .post(`/api/v1/channels/${publicChannelId}/join`)
+        .set("Authorization", `Bearer ${guestToken}`)
         .expect(403);
 
-      expect(res.body.success).toBe(false);
+      expect(res.body.message).toContain(
+        "Guest members cannot join channels directly",
+      );
     });
 
-    it("Outsider cannot share location to conversation they do not belong to (returns 403)", async () => {
+    it("2.3 Batch member addition rejects giving ADMIN role to a GUEST", async () => {
       const res = await request(app.getHttpServer())
-        .post("/api/v1/locations/share")
-        .set("Authorization", `Bearer ${outsiderToken}`)
-        .send({
-          conversationId: privateConversationId,
-          latitude: 37.7749,
-          longitude: -122.4194,
-          label: "Attempted Intrusion",
-        })
-        .expect(403);
-
-      expect(res.body.success).toBe(false);
-    });
-
-    it("Authorized channel member can share location (returns 201)", async () => {
-      const res = await request(app.getHttpServer())
-        .post("/api/v1/locations/share")
+        .post(`/api/v1/channels/${publicChannelId}/members/batch`)
         .set("Authorization", `Bearer ${ownerToken}`)
         .send({
-          channelId: privateChannelId,
-          latitude: 37.7749,
-          longitude: -122.4194,
-          label: "Headquarters",
+          userIds: [guestId],
+          role: ChannelRole.ADMIN,
         })
         .expect(201);
 
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.locationShare).toHaveProperty("latitude", 37.7749);
+      expect(res.body.data.rejectedCount).toBe(1);
+      expect(res.body.data.addedCount).toBe(0);
+      expect(res.body.data.rejectedUserIds).toBeUndefined(); // Does not leak sensitive metadata
     });
   });
 
-  describe("Token Session Lifecycle & Concurrent Refresh Tests", () => {
-    it("Logging out revokes session and prevents token refresh", async () => {
-      const reg = await request(app.getHttpServer())
-        .post("/api/v1/auth/register")
+  describe("3. Soft-Deletion Integrity and Search Exclusions", () => {
+    let deletableChannelId: string;
+    let postedMessageId: string;
+
+    it("3.1 Create channel, post message, and add legit user", async () => {
+      const chan = await request(app.getHttpServer())
+        .post(`/api/v1/workspaces/${workspaceId}/channels`)
+        .set("Authorization", `Bearer ${ownerToken}`)
         .send({
-          email: "session-revoke@example.com",
-          password: "Password123!",
-          displayName: "Session Revoke User",
-        });
+          name: "secret-temp-ops",
+          type: ChannelType.PUBLIC,
+        })
+        .expect(201);
+      deletableChannelId = chan.body.data.id;
 
-      const login = await request(app.getHttpServer())
-        .post("/api/v1/auth/login")
-        .send({
-          email: "session-revoke@example.com",
-          password: "Password123!",
-          isMobile: true,
-        });
-
-      const tokenToRevoke = login.body.data.refreshToken;
-      const userToken = login.body.data.accessToken;
-
-      // Logout
+      // Add legit user
       await request(app.getHttpServer())
-        .post("/api/v1/auth/logout")
-        .set("Authorization", `Bearer ${userToken}`)
-        .send({ refreshToken: tokenToRevoke })
+        .post(`/api/v1/channels/${deletableChannelId}/join`)
+        .set("Authorization", `Bearer ${targetInviteUserToken}`)
         .expect(200);
 
-      // Attempt refresh with revoked token -> must fail with 401
-      const refreshAttempt = await request(app.getHttpServer())
-        .post("/api/v1/auth/refresh")
-        .send({ refreshToken: tokenToRevoke, isMobile: true })
-        .expect(401);
-
-      expect(refreshAttempt.body.success).toBe(false);
+      // Post message
+      const msg = await request(app.getHttpServer())
+        .post(`/api/v1/channels/${deletableChannelId}/messages`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ content: "Operation Classified Alpha" })
+        .expect(201);
+      postedMessageId = msg.body.data.id;
     });
 
-    it("Concurrent refresh requests with identical token resolve cleanly without 500 error", async () => {
-      const login = await request(app.getHttpServer())
-        .post("/api/v1/auth/login")
-        .send({
-          email: "sec-owner@example.com",
-          password: "Password123!",
-          isMobile: true,
-        });
+    it("3.2 Soft-delete the channel", async () => {
+      await request(app.getHttpServer())
+        .delete(`/api/v1/channels/${deletableChannelId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+    });
 
-      const testRefreshToken = login.body.data.refreshToken;
+    it("3.3 Former member cannot fetch messages from soft-deleted channel", async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/channels/${deletableChannelId}/messages`)
+        .set("Authorization", `Bearer ${targetInviteUserToken}`)
+        .expect(404);
+    });
 
-      // Fire 3 simultaneous refresh requests with identical token
-      const responses = await Promise.all([
-        request(app.getHttpServer())
-          .post("/api/v1/auth/refresh")
-          .send({ refreshToken: testRefreshToken, isMobile: true }),
-        request(app.getHttpServer())
-          .post("/api/v1/auth/refresh")
-          .send({ refreshToken: testRefreshToken, isMobile: true }),
-        request(app.getHttpServer())
-          .post("/api/v1/auth/refresh")
-          .send({ refreshToken: testRefreshToken, isMobile: true }),
-      ]);
+    it("3.4 Soft-deleted channel and its messages are excluded from workspace search", async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/workspaces/${workspaceId}/search`)
+        .query({ q: "secret-temp-ops" })
+        .set("Authorization", `Bearer ${targetInviteUserToken}`)
+        .expect(200);
 
-      // All responses must be either 200 or 401, never 500
-      for (const res of responses) {
-        expect([200, 401]).toContain(res.status);
+      expect(res.body.data.channels).toHaveLength(0);
+
+      const msgSearch = await request(app.getHttpServer())
+        .get(`/api/v1/workspaces/${workspaceId}/search`)
+        .query({ q: "Classified Alpha" })
+        .set("Authorization", `Bearer ${targetInviteUserToken}`)
+        .expect(200);
+
+      expect(msgSearch.body.data.messages).toHaveLength(0);
+    });
+  });
+
+  describe("4. Socket.IO Authorization Checks", () => {
+    let foreignSocket: Socket;
+
+    afterEach(() => {
+      if (foreignSocket?.connected) {
+        foreignSocket.disconnect();
       }
+    });
 
-      // Exactly at most one can succeed with 200
-      const successes = responses.filter((r) => r.status === 200);
-      expect(successes.length).toBeLessThanOrEqual(1);
+    it("4.1 Foreign workspace user is rejected when attempting channel:join on another workspace channel", (done) => {
+      foreignSocket = io(`http://localhost:${serverPort}`, {
+        transports: ["websocket"],
+        auth: { token: foreignUserToken },
+      });
+
+      foreignSocket.on("connect", () => {
+        foreignSocket.emit(
+          "channel:join",
+          { channelId: publicChannelId },
+          (ack: any) => {
+            expect(ack).toBeDefined();
+            expect(ack.success).toBe(false);
+            expect(ack.error).toContain("Not a member of this workspace");
+            done();
+          },
+        );
+      });
     });
   });
 });

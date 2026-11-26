@@ -7,6 +7,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Query,
 } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 import { AttachmentsService } from "./attachments.service";
@@ -56,10 +57,12 @@ export class AttachmentsController {
   async getDownloadUrl(
     @Param("attachmentId") attachmentId: string,
     @CurrentUser("id") userId: string,
+    @Query("inline") inline?: string,
   ) {
     const result = await this.attachmentsService.getAttachmentDownloadUrl(
       attachmentId,
       userId,
+      inline === "true" || inline === "1",
     );
     return {
       message: "Download URL retrieved",

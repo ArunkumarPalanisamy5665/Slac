@@ -40,12 +40,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshProfile();
   }, [refreshProfile]);
 
+  const getRedirectTarget = () => {
+    if (typeof window === "undefined") return "/";
+    const params = new URLSearchParams(window.location.search);
+    return params.get("redirect") || "/";
+  };
+
   const login = async (email: string, password: string) => {
     setLoading(true);
     try {
       const loggedInUser = await apiClient.login({ email, password });
       setUser(loggedInUser);
-      router.push("/");
+      router.push(getRedirectTarget());
     } finally {
       setLoading(false);
     }
@@ -56,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const newUser = await apiClient.register({ email, password, displayName });
       setUser(newUser);
-      router.push("/");
+      router.push(getRedirectTarget());
     } finally {
       setLoading(false);
     }

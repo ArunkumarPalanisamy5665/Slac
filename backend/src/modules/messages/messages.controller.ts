@@ -64,7 +64,10 @@ export class MessagesController {
     return {
       message: "Messages retrieved successfully",
       data: result.messages,
-      meta: { nextCursor: result.nextCursor },
+      meta: {
+        nextCursor: result.nextCursor,
+        readReceipts: (result as any).readReceipts || [],
+      },
     };
   }
 
@@ -103,7 +106,10 @@ export class MessagesController {
     return {
       message: "Messages retrieved successfully",
       data: result.messages,
-      meta: { nextCursor: result.nextCursor },
+      meta: {
+        nextCursor: result.nextCursor,
+        readReceipts: (result as any).readReceipts || [],
+      },
     };
   }
 

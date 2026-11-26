@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^6.0.0",
+    "agora-rtc-sdk-ng": "^4.24.9",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.61.0",
@@ -28,6 +29,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
+    "playwright": "^1.64.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

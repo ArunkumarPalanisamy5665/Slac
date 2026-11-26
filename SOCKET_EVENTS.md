@@ -25,7 +25,7 @@ Clients cannot join arbitrary rooms without verified membership in PostgreSQL:
 |---|---|
 | `user:<userId>` | Automatically joined by authenticated user socket |
 | `workspace:<workspaceId>` | Verified active workspace membership |
-| `channel:<channelId>` | Verified active channel membership (or public channel) |
+| `channel:<channelId>` | Verified active workspace membership AND channel membership (for public channels: non-guest workspace members only) |
 | `conversation:<conversationId>` | Verified active direct/group DM participant |
 
 ## 3. Client to Server Events
@@ -99,6 +99,19 @@ Clients cannot join arbitrary rooms without verified membership in PostgreSQL:
 - **`user:typing`**: Broadcast to room `{ "userId": string, "displayName": string, "channelId"?: string, "conversationId"?: string }`. Auto-expires in client after 4 seconds.
 - **`presence:changed`**: Broadcast to workspace `{ "userId": string, "status": "ONLINE" | "AWAY" | "OFFLINE", "lastSeenAt": string }`.
 - **`notification:new`**: Sent directly to `user:<userId>` room for real-time alerts.
+
+### 4.1 Channel Administration & Membership Lifecycle Events
+- **`channel:updated`**: Broadcast to `channel:<id>` and `workspace:<id>` when metadata (name, topic) changes.
+- **`channel:archived`**: Broadcast to `channel:<id>` and `workspace:<id>` when channel is archived. Ordinary posting and joining are halted.
+- **`channel:unarchived`**: Broadcast to `channel:<id>` and `workspace:<id>` when channel is re-activated.
+- **`channel:locked`**: Broadcast to `channel:<id>` and `workspace:<id>` `{ "channelId": string, "isLocked": true }`. Prevents new messages and attachments.
+- **`channel:unlocked`**: Broadcast to `channel:<id>` and `workspace:<id>` `{ "channelId": string, "isLocked": false }`. Re-enables messaging.
+- **`channel:deleted`**: Broadcast to `channel:<id>` and `workspace:<id>` on soft-delete. Sockets are forcibly evicted from `channel:<id>` room.
+- **`channel:member_joined`**: Broadcast to `channel:<id>` when a user joins or is added.
+- **`channel:member_left`**: Broadcast to `channel:<id>` when a member leaves or is removed.
+- **`channel:invited`**: Sent directly to `user:<userId>` room when added to a channel.
+- **`channel:access_revoked`**: Sent directly to `user:<userId>` room when removed from a channel; client socket is evicted from the channel room.
+- **`channel:role_updated`**: Broadcast to `channel:<id>` and `user:<userId>` `{ "channelId": string, "userId": string, "role": "ADMIN" | "MEMBER" }`.
 
 ## 5. Idempotency & Delivery Guarantees
 - The server checks `clientMessageId` within a conversation/channel before inserting.

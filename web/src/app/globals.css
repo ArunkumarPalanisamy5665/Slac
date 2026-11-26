@@ -51,3 +51,56 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 150, 150, 0.4);
 }
+
+/* Rich text editor and rendered message formatting */
+.slac-rich-text ul,
+[contenteditable] ul {
+  list-style-type: disc !important;
+  padding-left: 1.5rem !important;
+  margin-top: 0.35rem !important;
+  margin-bottom: 0.35rem !important;
+}
+
+.slac-rich-text ol,
+[contenteditable] ol {
+  list-style-type: decimal !important;
+  padding-left: 1.5rem !important;
+  margin-top: 0.35rem !important;
+  margin-bottom: 0.35rem !important;
+}
+
+.slac-rich-text li,
+[contenteditable] li {
+  display: list-item !important;
+  margin-top: 0.15rem !important;
+  margin-bottom: 0.15rem !important;
+}
+
+.slac-rich-text blockquote,
+[contenteditable] blockquote {
+  border-left: 3px solid #0284c7 !important;
+  padding-left: 0.75rem !important;
+  margin: 0.4rem 0 !important;
+  font-style: italic !important;
+  color: #64748b !important;
+  background-color: rgba(2, 132, 199, 0.05) !important;
+  border-radius: 0 0.375rem 0.375rem 0 !important;
+}
+
+.slac-rich-text code,
+[contenteditable] code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 0.85em !important;
+  background-color: rgba(147, 51, 234, 0.12) !important;
+  color: #7e22ce !important;
+  padding: 0.15rem 0.35rem !important;
+  border-radius: 0.25rem !important;
+}
+
+.slac-rich-text a,
+[contenteditable] a {
+  color: #0284c7 !important;
+  text-decoration: underline !important;
+  font-weight: 500 !important;
+}
+

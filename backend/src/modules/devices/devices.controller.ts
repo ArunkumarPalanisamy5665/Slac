@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Delete,
   Body,
@@ -20,6 +21,16 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 @Controller("devices")
 export class DevicesController {
   constructor(private readonly devicesService: DevicesService) {}
+
+  @Get()
+  @ApiOperation({ summary: "List registered devices and device IDs" })
+  async listDevices(@CurrentUser("id") userId: string) {
+    const devices = await this.devicesService.listUserDevices(userId);
+    return {
+      message: "Devices retrieved successfully",
+      data: devices,
+    };
+  }
 
   @Post("token")
   @HttpCode(HttpStatus.OK)

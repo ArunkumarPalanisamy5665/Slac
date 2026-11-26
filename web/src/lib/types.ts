@@ -41,16 +41,44 @@ export interface Channel {
   topic?: string | null;
   type: ChannelType;
   isArchived: boolean;
+  isLocked?: boolean;
   createdAt: string;
   isMember?: boolean;
+  isRemoved?: boolean;
+  userRole?: string | null;
+}
+
+export interface ChannelMember {
+  id: string;
+  channelId: string;
+  userId: string;
+  role: string;
+  joinedAt: string;
+  user: User;
+}
+
+export interface WorkspaceInvitation {
+  id: string;
+  workspaceId: string;
+  inviterId: string;
+  email: string;
+  role: UserRole;
+  token?: string;
+  expiresAt: string;
+  isRevoked: boolean;
+  createdAt: string;
 }
 
 export interface ConversationParticipant {
   id: string;
-  userId: string;
-  conversationId: string;
-  role: UserRole;
-  user: User;
+  userId?: string;
+  conversationId?: string;
+  role?: UserRole;
+  user?: User;
+  displayName?: string;
+  email?: string;
+  avatarUrl?: string | null;
+  statusText?: string | null;
 }
 
 export interface Conversation {
@@ -58,9 +86,11 @@ export interface Conversation {
   workspaceId: string;
   type: ConversationType;
   title?: string | null;
+  name?: string | null;
   createdAt: string;
   updatedAt: string;
   participants: ConversationParticipant[];
+  lastMessage?: Message | null;
 }
 
 export interface LocationShare {
@@ -76,12 +106,14 @@ export interface LocationShare {
 
 export interface Attachment {
   id: string;
-  messageId: string;
+  messageId?: string | null;
   fileName: string;
   fileSize: number;
   mimeType: string;
   downloadUrl?: string;
-  isAvailable: boolean;
+  fileKey?: string;
+  storageBucket?: string;
+  status?: string;
 }
 
 export interface MessageReaction {
@@ -99,14 +131,52 @@ export interface Message {
   authorId: string;
   channelId?: string | null;
   conversationId?: string | null;
+  replyToId?: string | null;
+  replyTo?: Message | null;
   content: string;
   type: MessageType;
   createdAt: string;
   updatedAt: string;
+  isEdited?: boolean;
+  deletedAt?: string | null;
   author: User;
   reactions?: MessageReaction[];
   locationShare?: LocationShare | null;
   attachments?: Attachment[];
+  _count?: {
+    replies: number;
+  };
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  data?: any;
+  isRead: boolean;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface SearchResults {
+  channels: Channel[];
+  messages: Message[];
+  members: WorkspaceMember[];
+}
+
+export interface ReadReceipt {
+  userId: string;
+  lastReadMessageId: string;
+  lastReadAt?: string;
+  conversationId?: string;
+  channelId?: string;
+  user?: {
+    id: string;
+    displayName: string;
+    avatarUrl?: string | null;
+  };
 }
 
 export interface ApiResponse<T = any> {

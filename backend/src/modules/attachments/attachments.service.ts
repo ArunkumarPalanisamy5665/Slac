@@ -121,8 +121,18 @@ export class AttachmentsService {
         where: { id: dto.channelId },
         include: { members: { where: { userId: uploaderId } } },
       });
-      if (!channel) {
+      if (!channel || channel.deletedAt) {
         throw new NotFoundException("Channel not found");
+      }
+      if (channel.isArchived) {
+        throw new ForbiddenException(
+          "Cannot upload attachments to an archived channel",
+        );
+      }
+      if (channel.isLocked) {
+        throw new ForbiddenException(
+          "Cannot upload attachments to a locked channel",
+        );
       }
       if (
         channel.type === ChannelType.PRIVATE &&
@@ -246,7 +256,11 @@ export class AttachmentsService {
     return updated;
   }
 
-  async getAttachmentDownloadUrl(attachmentId: string, userId: string) {
+  async getAttachmentDownloadUrl(
+    attachmentId: string,
+    userId: string,
+    isInline = false,
+  ) {
     const attachment = await this.prisma.attachment.findUnique({
       where: { id: attachmentId },
       include: {
@@ -263,8 +277,16 @@ export class AttachmentsService {
     }
 
     // Authorization check
-    if (attachment.uploaderId !== userId) {
-      if (attachment.message?.channelId) {
+    if (attachment.message?.channelId) {
+      const channel = await this.prisma.channel.findUnique({
+        where: { id: attachment.message.channelId },
+        select: { workspaceId: true, type: true, deletedAt: true },
+      });
+      if (!channel || channel.deletedAt) {
+        throw new NotFoundException("Channel not found");
+      }
+
+      if (attachment.uploaderId !== userId) {
         const member = await this.prisma.channelMembership.findUnique({
           where: {
             channelId_userId: {
@@ -275,11 +297,7 @@ export class AttachmentsService {
         });
         if (!member) {
           // If public channel, check workspace membership
-          const channel = await this.prisma.channel.findUnique({
-            where: { id: attachment.message.channelId },
-            select: { workspaceId: true, type: true },
-          });
-          if (channel && channel.type === ChannelType.PUBLIC) {
+          if (channel.type === ChannelType.PUBLIC) {
             const wsMember = await this.prisma.workspaceMembership.findUnique({
               where: {
                 workspaceId_userId: {
@@ -299,7 +317,9 @@ export class AttachmentsService {
             );
           }
         }
-      } else if (attachment.message?.conversationId) {
+      }
+    } else if (attachment.uploaderId !== userId) {
+      if (attachment.message?.conversationId) {
         const participant = await this.prisma.conversationMembership.findUnique(
           {
             where: {
@@ -330,7 +350,10 @@ export class AttachmentsService {
         const command = new GetObjectCommand({
           Bucket: attachment.storageBucket,
           Key: attachment.fileKey,
-          ResponseContentDisposition: `attachment; filename="${encodeURIComponent(attachment.fileName)}"`,
+          ResponseContentDisposition: isInline
+            ? `inline; filename="${encodeURIComponent(attachment.fileName)}"`
+            : `attachment; filename="${encodeURIComponent(attachment.fileName)}"`,
+          ResponseContentType: attachment.mimeType || "application/octet-stream",
         });
         downloadUrl = await getSignedUrl(this.s3Client, command, {
           expiresIn: expiresInSeconds,

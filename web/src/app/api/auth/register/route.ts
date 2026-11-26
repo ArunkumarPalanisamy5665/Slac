@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { shouldSetSecureCookie } from "../../../../lib/auth-cookies";
 
 const BACKEND_URL =
   process.env.INTERNAL_BACKEND_URL ||
@@ -59,9 +60,11 @@ export async function POST(req: NextRequest) {
       meta: { requestId },
     });
 
+    const isSecure = shouldSetSecureCookie(req);
+
     response.cookies.set("slac_access_token", accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isSecure,
       sameSite: "lax",
       path: "/",
       maxAge: 15 * 60,
@@ -70,7 +73,7 @@ export async function POST(req: NextRequest) {
     if (refreshToken) {
       response.cookies.set("slac_refresh_token", refreshToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: isSecure,
         sameSite: "lax",
         path: "/",
         maxAge: 7 * 24 * 60 * 60,

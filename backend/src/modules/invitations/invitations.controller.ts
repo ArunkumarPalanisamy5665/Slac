@@ -88,9 +88,55 @@ export class InvitationsController {
     const result = await this.invitationsService.acceptInvitation(
       userId,
       dto.token,
+      dto.workspaceId,
     );
     return {
       message: "Invitation accepted successfully. Welcome to the workspace!",
+      data: result,
+    };
+  }
+
+  @Get("invitations/received")
+  @ApiOperation({ summary: "List pending invitations received by current user" })
+  async listReceivedInvitations(@CurrentUser("id") userId: string) {
+    const invitations =
+      await this.invitationsService.listReceivedInvitations(userId);
+    return {
+      message: "Received invitations retrieved successfully",
+      data: invitations,
+    };
+  }
+
+  @Post("invitations/:invitationId/accept")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Accept a received workspace invitation by ID" })
+  async acceptInvitationById(
+    @CurrentUser("id") userId: string,
+    @Param("invitationId") invitationId: string,
+  ) {
+    const result = await this.invitationsService.acceptInvitationById(
+      userId,
+      invitationId,
+    );
+    return {
+      message: "Invitation accepted successfully. Welcome to the workspace!",
+      data: result,
+    };
+  }
+
+  @Post("invitations/:invitationId/decline")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Decline a received workspace invitation by ID" })
+  async declineInvitationById(
+    @CurrentUser("id") userId: string,
+    @Param("invitationId") invitationId: string,
+  ) {
+    const result = await this.invitationsService.declineInvitationById(
+      userId,
+      invitationId,
+    );
+    return {
+      message: "Invitation declined successfully",
       data: result,
     };
   }

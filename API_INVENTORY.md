@@ -91,8 +91,16 @@ This inventory documents all NestJS REST endpoints, Socket.IO gateway events, se
 | `POST /channels/:id/join` | JWT Bearer | None | `{ success, data: ChannelMembership }` | Yes | Integrated | Join public channels |
 | `POST /channels/:id/leave` | JWT Bearer | None | `{ success, data: { left: true } }` | Yes | Integrated | Leave channel |
 | `GET /channels/:id/members` | JWT Bearer | None | `{ success, data: ChannelMember[] }` | Yes | Integrated | Lists channel members |
-| `POST /channels/:id/members` | JWT Bearer + Channel Member | `{ userId }` | `{ success, data: ChannelMembership }` | Yes | Ready | Add member to private channel |
-| `DELETE /channels/:id/members/:userId` | JWT Bearer + Admin/Self | None | `{ success, data: { removed: true } }` | Yes | Ready | Remove member from channel |
+| `POST /channels/:id/members` | JWT Bearer + Channel Admin | `{ userId, role?: "ADMIN" \| "MEMBER" }` | `{ success, data: ChannelMembership }` | Yes | Ready | Add single member to private channel |
+| `POST /channels/:id/members/batch` | JWT Bearer + Channel Admin | `{ userIds: string[], role?: "ADMIN" \| "MEMBER" }` | `{ success, data: { addedCount, skippedCount, rejectedCount, addedUserIds } }` | Yes | Ready | Add multiple selected members in single operation |
+| `POST /channels/:id/members/bulk-workspace` | JWT Bearer + Channel Admin | `{ role?: "ADMIN" \| "MEMBER", limit?: number }` | `{ success, data: { addedCount, skippedCount, rejectedCount, addedUserIds } }` | Yes | Ready | Bulk-add eligible workspace members (capped at limit) |
+| `PATCH /channels/:id/members/:userId/role` | JWT Bearer + Channel Admin | `{ role: "ADMIN" \| "MEMBER" }` | `{ success, data: ChannelMembership }` | Yes | Ready | Promote/demote channel admin; prevents demoting last admin |
+| `DELETE /channels/:id/members/:userId` | JWT Bearer + Admin/Self | None | `{ success, data: { removed: true } }` | Yes | Ready | Remove member from channel; prevents removing last admin |
+| `POST /channels/:id/archive` | JWT Bearer + Channel Admin | None | `{ success, data: { archived: true, channelId } }` | Yes | Ready | Archives channel; disables ordinary posting & joining |
+| `POST /channels/:id/unarchive` | JWT Bearer + Channel Admin | None | `{ success, data: { unarchived: true, channelId } }` | Yes | Ready | Re-opens archived channel for posting & joining |
+| `POST /channels/:id/lock` | JWT Bearer + Channel Admin | None | `{ success, data: { locked: true, channelId, lockedAt } }` | Yes | Ready | Temporarily locks channel; blocks posting and attachments |
+| `POST /channels/:id/unlock` | JWT Bearer + Channel Admin | None | `{ success, data: { unlocked: true, channelId } }` | Yes | Ready | Unlocks channel and restores posting permissions |
+| `DELETE /channels/:id` | JWT Bearer + WS Owner/Admin/Creator | None | `{ success, data: { deleted: true, channelId } }` | Yes | Ready | Soft-deletes channel preserving message & audit retention |
 
 ---
 

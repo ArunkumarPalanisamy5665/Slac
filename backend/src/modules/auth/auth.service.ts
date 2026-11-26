@@ -354,6 +354,23 @@ export class AuthService {
     return user;
   }
 
+  async listActiveSessions(userId: string) {
+    return this.prisma.refreshToken.findMany({
+      where: {
+        userId,
+        isRevoked: false,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        deviceInfo: true,
+        createdAt: true,
+        expiresAt: true,
+      },
+    });
+  }
+
   private async generateTokens(
     userId: string,
     email: string,

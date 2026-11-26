@@ -75,6 +75,12 @@ export class ConversationsService {
                 email: true,
                 avatarUrl: true,
                 statusText: true,
+                privacySetting: {
+                  select: {
+                    showOnlinePresence: true,
+                    showReadReceipts: true,
+                  },
+                },
               },
             },
           },
@@ -109,6 +115,12 @@ export class ConversationsService {
                 email: true,
                 avatarUrl: true,
                 statusText: true,
+                privacySetting: {
+                  select: {
+                    showOnlinePresence: true,
+                    showReadReceipts: true,
+                  },
+                },
               },
             },
           },
@@ -166,6 +178,12 @@ export class ConversationsService {
                 email: true,
                 avatarUrl: true,
                 statusText: true,
+                privacySetting: {
+                  select: {
+                    showOnlinePresence: true,
+                    showReadReceipts: true,
+                  },
+                },
               },
             },
           },
@@ -194,11 +212,18 @@ export class ConversationsService {
                 email: true,
                 avatarUrl: true,
                 statusText: true,
+                privacySetting: {
+                  select: {
+                    showOnlinePresence: true,
+                    showReadReceipts: true,
+                  },
+                },
               },
             },
           },
         },
         messages: {
+          where: { deletedAt: null },
           take: 1,
           orderBy: { createdAt: "desc" },
           select: {
@@ -224,6 +249,8 @@ export class ConversationsService {
       updatedAt: conv.updatedAt,
       participants: conv.participants.map((p) => ({
         ...p.user,
+        userId: p.userId,
+        user: p.user,
         role: p.role,
         joinedAt: p.joinedAt,
       })),
@@ -244,6 +271,12 @@ export class ConversationsService {
                 email: true,
                 avatarUrl: true,
                 statusText: true,
+                privacySetting: {
+                  select: {
+                    showOnlinePresence: true,
+                    showReadReceipts: true,
+                  },
+                },
               },
             },
           },
@@ -273,6 +306,8 @@ export class ConversationsService {
       createdAt: conversation.createdAt,
       participants: conversation.participants.map((p) => ({
         ...p.user,
+        userId: p.userId,
+        user: p.user,
         role: p.role,
         joinedAt: p.joinedAt,
       })),

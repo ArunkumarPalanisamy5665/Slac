@@ -77,26 +77,34 @@ All endpoints are prefixed with `/api/v1`.
 - `DELETE /:workspaceId`: Soft delete/archive workspace (`OWNER` only).
 
 ### 3.4 Invitations (`/api/v1/workspaces/:workspaceId/invitations`)
-- `POST /`: Send workspace invitation (`email`, `role`).
+- `POST /`: Send workspace invitation (`email`, `role`). Restricted to workspace `OWNER` or `ADMIN`.
 - `GET /`: List pending/revoked invitations (`ADMIN`, `OWNER`).
 - `DELETE /:invitationId`: Revoke pending invitation.
-- `POST /api/v1/invitations/:token/accept`: Accept invitation using token and join workspace.
+- `POST /api/v1/invitations/accept`: Accept invitation using token and join workspace (`token`, `workspaceId?`). Validates that authenticated user email matches invited email, validates token expiry and revocation status, verifies intended workspace, and uses atomic CAS concurrency protection to prevent duplicate membership.
 
 ### 3.5 Workspace Members (`/api/v1/workspaces/:workspaceId/members`)
 - `GET /`: List workspace members (supports cursor pagination).
 - `PATCH /:userId/role`: Change member role (`OWNER`, `ADMIN`). Protected against demoting final owner.
 - `DELETE /:userId`: Remove member from workspace (`ADMIN`, `OWNER`, or self-leave).
 
-### 3.6 Channels (`/api/v1/workspaces/:workspaceId/channels`)
-- `POST /`: Create channel (`name`, `topic`, `type: PUBLIC|PRIVATE`).
-- `GET /`: List accessible channels in workspace.
-- `GET /:channelId`: Get channel details.
-- `PATCH /:channelId`: Update channel topic, name, or archive state (`ADMIN`).
-- `POST /:channelId/join`: Join a public channel.
-- `POST /:channelId/leave`: Leave a channel.
-- `GET /:channelId/members`: List channel members.
-- `POST /:channelId/members`: Add user to private channel (`ADMIN` or existing member).
-- `DELETE /:channelId/members/:userId`: Remove user from channel.
+### 3.6 Channels (`/api/v1/channels` & `/api/v1/workspaces/:workspaceId/channels`)
+- `POST /api/v1/workspaces/:workspaceId/channels`: Create channel (`name`, `topic`, `description`, `type: PUBLIC|PRIVATE`). Creator becomes channel `ADMIN`. Guests cannot create channels.
+- `GET /api/v1/workspaces/:workspaceId/channels`: List accessible channels in workspace.
+- `GET /api/v1/channels/:channelId`: Get channel details (Strict privacy: private channels return 404 to non-members unless workspace owner/admin).
+- `PATCH /api/v1/channels/:channelId`: Update channel topic, name, archive, or lock state (`ADMIN`).
+- `POST /api/v1/channels/:channelId/join`: Join a public channel. Blocked for guest members (must be invited/added by admin), and blocked if archived or locked.
+- `POST /api/v1/channels/:channelId/leave`: Leave a channel. Protected by transactional row-level lock against leaving as the last admin if other members exist.
+- `GET /api/v1/channels/:channelId/members`: List channel members.
+- `POST /api/v1/channels/:channelId/members`: Add single user to private channel (`userId`, `role?`). Blocked if archived or locked.
+- `POST /api/v1/channels/:channelId/members/batch`: Add multiple selected members in single transaction (`userIds`, `role?`). Enforces max limits (100), rejects non-workspace members, rejects assigning ADMIN to guests, skips duplicates, and safely handles partial failures without leaking sensitive info.
+- `POST /api/v1/channels/:channelId/members/bulk-workspace`: Bulk-add all eligible workspace members to channel (`role?`, `limit?`). Automatically excludes guests and skips existing members.
+- `PATCH /api/v1/channels/:channelId/members/:userId/role`: Promote or demote channel admin/member (`role: ADMIN|MEMBER`). Protected by transactional row-level lock against demoting the last channel admin under concurrent requests.
+- `DELETE /api/v1/channels/:channelId/members/:userId`: Remove user from channel. Protected against removing the last channel admin.
+- `POST /api/v1/channels/:channelId/archive`: Archive channel; halts standard posting and joining while preserving history.
+- `POST /api/v1/channels/:channelId/unarchive`: Unarchive channel and restore regular access.
+- `POST /api/v1/channels/:channelId/lock`: Temporarily lock channel; blocks messages and file uploads while preserving visibility.
+- `POST /api/v1/channels/:channelId/unlock`: Unlock channel.
+- `DELETE /api/v1/channels/:channelId`: Soft-delete channel (`deletedAt`); restricted to workspace owner/admin or channel creator. Messages and audit logs preserved.
 
 ### 3.7 Conversations (`/api/v1/workspaces/:workspaceId/conversations`)
 - `POST /direct`: Get or create 1-on-1 direct conversation with another member (`recipientId`).
