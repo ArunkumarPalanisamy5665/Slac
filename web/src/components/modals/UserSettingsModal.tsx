@@ -145,7 +145,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-[#4A154B] dark:text-purple-400" />
+            <Settings className="w-5 h-5 text-[#4F46E5] dark:text-purple-400" />
             <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
               Profile & Preferences
             </h3>
@@ -210,7 +210,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#4A154B] dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 hover:bg-purple-200 dark:hover:bg-purple-900/60 rounded-lg transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#4F46E5] dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 hover:bg-purple-200 dark:hover:bg-purple-900/60 rounded-lg transition-colors cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Upload from computer
@@ -239,7 +239,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
                     value={avatarUrl}
                     onChange={(e) => setAvatarUrl(e.target.value)}
                     placeholder="Or paste online image URL..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#4A154B]"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
                   />
                 </div>
               </div>
@@ -256,7 +256,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
               required
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#4A154B]"
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
             />
           </div>
 
@@ -270,7 +270,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
               value={statusText}
               onChange={(e) => setStatusText(e.target.value)}
               placeholder="e.g. In a meeting 📅 or Focused 🎧"
-              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#4A154B]"
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
             />
           </div>
 
@@ -288,7 +288,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
                 type="checkbox"
                 checked={showOnlinePresence}
                 onChange={(e) => setShowOnlinePresence(e.target.checked)}
-                className="rounded border-slate-300 text-[#4A154B] focus:ring-[#4A154B]"
+                className="rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]"
               />
             </label>
 
@@ -300,7 +300,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
                 type="checkbox"
                 checked={showReadReceipts}
                 onChange={(e) => setShowReadReceipts(e.target.checked)}
-                className="rounded border-slate-300 text-[#4A154B] focus:ring-[#4A154B]"
+                className="rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]"
               />
             </label>
           </div>
@@ -316,7 +316,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
             <button
               type="submit"
               disabled={saving || !displayName.trim()}
-              className="px-5 py-2 text-xs font-bold rounded-xl bg-[#4A154B] hover:bg-[#611F69] text-white disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
+              className="px-5 py-2 text-xs font-bold rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>

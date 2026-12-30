@@ -114,7 +114,7 @@ export const ShareLocationModal: React.FC<ShareLocationModalProps> = ({
         <button
           type="button"
           onClick={handleGetCurrentLocation}
-          className="flex items-center gap-1.5 text-xs text-[#4A154B] dark:text-indigo-400 font-semibold hover:underline"
+          className="flex items-center gap-1.5 text-xs text-[#4F46E5] dark:text-indigo-400 font-semibold hover:underline"
         >
           <Navigation className="w-3.5 h-3.5" /> Use my current browser coordinates
         </button>

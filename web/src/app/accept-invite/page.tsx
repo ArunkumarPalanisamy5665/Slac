@@ -43,16 +43,21 @@ function AcceptInviteContent() {
   if (authLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50 dark:bg-slate-950">
-        <Loader2 className="w-8 h-8 text-[#4A154B] animate-spin" />
+        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
       </div>
     );
   }
 
   if (!user) {
+    const returnParams = new URLSearchParams();
+    if (token) returnParams.set("token", token);
+    if (workspaceId) returnParams.set("workspaceId", workspaceId);
+    const returnPath = encodeURIComponent(`/accept-invite?${returnParams.toString()}`);
+
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-8 max-w-md w-full text-center">
-          <div className="w-16 h-16 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-[#4A154B] dark:text-purple-400 flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
             <Shield className="w-8 h-8" />
           </div>
           <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">
@@ -63,13 +68,13 @@ function AcceptInviteContent() {
           </p>
           <div className="mt-6 flex flex-col gap-2">
             <Link
-              href={`/login?redirect=/accept-invite?token=${token}%26workspaceId=${workspaceId}`}
-              className="w-full py-2.5 rounded-xl bg-[#4A154B] text-white text-xs font-bold hover:bg-[#611F69] transition-colors"
+              href={`/login?redirect=${returnPath}`}
+              className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors"
             >
               Sign In
             </Link>
             <Link
-              href={`/register?redirect=/accept-invite?token=${token}%26workspaceId=${workspaceId}`}
+              href={`/register?redirect=${returnPath}`}
               className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 transition-colors"
             >
               Create Account
@@ -83,7 +88,7 @@ function AcceptInviteContent() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-8 max-w-md w-full text-center">
-        <div className="w-16 h-16 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-[#4A154B] dark:text-purple-400 flex items-center justify-center mx-auto mb-4">
+        <div className="w-16 h-16 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-[#4F46E5] dark:text-purple-400 flex items-center justify-center mx-auto mb-4">
           <Shield className="w-8 h-8" />
         </div>
 
@@ -114,7 +119,7 @@ function AcceptInviteContent() {
           <button
             onClick={handleAccept}
             disabled={accepting || !token || !workspaceId}
-            className="mt-6 w-full py-3 rounded-xl bg-[#4A154B] hover:bg-[#611F69] text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="mt-6 w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {accepting ? (
               <>
@@ -139,7 +144,7 @@ export default function AcceptInvitePage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center min-h-screen bg-slate-50 dark:bg-slate-950">
-          <Loader2 className="w-8 h-8 text-[#4A154B] animate-spin" />
+          <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
         </div>
       }
     >

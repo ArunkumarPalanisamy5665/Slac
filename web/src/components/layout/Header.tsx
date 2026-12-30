@@ -145,7 +145,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onToggleSharedDrawer}
               className={`p-2 rounded-lg transition-colors cursor-pointer flex-shrink-0 ${
                 isSharedDrawerOpen
-                  ? "bg-purple-100 dark:bg-purple-950/60 text-[#4A154B] dark:text-purple-300 border border-purple-300 dark:border-purple-800"
+                  ? "bg-purple-100 dark:bg-purple-950/60 text-[#4F46E5] dark:text-purple-300 border border-purple-300 dark:border-purple-800"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               }`}
               title="Shared files and links"

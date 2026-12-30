@@ -94,12 +94,12 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
     <>
       <nav
         className={cn(
-          "w-[310px] max-w-[88vw] h-full bg-[#350d36] dark:bg-[#1A1D21] text-slate-200 flex flex-col flex-shrink-0 select-none border-r border-[#522653] dark:border-slate-800 shadow-2xl",
+          "w-[310px] max-w-[88vw] h-full bg-[#111827] dark:bg-[#1A1D21] text-slate-200 flex flex-col flex-shrink-0 select-none border-r border-[#1E293B] dark:border-slate-800 shadow-2xl",
           className,
         )}
       >
         {/* 1. Mobile Top Header: Active Workspace Card & Close Button */}
-        <div className="relative border-b border-[#522653] dark:border-slate-800 bg-[#3F0E40]/80 dark:bg-[#16181D]">
+        <div className="relative border-b border-[#1E293B] dark:border-slate-800 bg-[#0F172A]/80 dark:bg-[#16181D]">
           <div className="h-16 px-4 flex items-center justify-between gap-2">
             {/* Workspace trigger */}
             <div
@@ -163,7 +163,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
                     }}
                     className="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
                   >
-                    <UserPlus className="w-4 h-4 text-[#4A154B] dark:text-purple-400" />
+                    <UserPlus className="w-4 h-4 text-[#4F46E5] dark:text-purple-400" />
                     <span>Invite people to workspace</span>
                   </button>
 
@@ -239,7 +239,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
         </div>
 
         {/* 2. Workspace Horizontal Quick-Switch Strip */}
-        <div className="px-3.5 py-2.5 border-b border-[#522653]/60 dark:border-slate-800/80 bg-[#350d36]/90 flex items-center gap-2 overflow-x-auto no-scrollbar flex-shrink-0">
+        <div className="px-3.5 py-2.5 border-b border-[#1E293B]/60 dark:border-slate-800/80 bg-[#111827]/90 flex items-center gap-2 overflow-x-auto no-scrollbar flex-shrink-0">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mr-1">
             Workspaces:
           </span>
@@ -256,7 +256,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
                 className={cn(
                   "w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all cursor-pointer flex-shrink-0",
                   isCurrent
-                    ? "bg-white text-[#3F0E40] shadow-md ring-2 ring-sky-400 scale-105"
+                    ? "bg-white text-[#0F172A] shadow-md ring-2 ring-sky-400 scale-105"
                     : "bg-white/10 hover:bg-white/20 text-white",
                 )}
                 title={ws.name}
@@ -469,7 +469,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
         </div>
 
         {/* 4. Bottom Mobile User Card */}
-        <div className="p-3 border-t border-[#522653] dark:border-slate-800 bg-[#3F0E40]/90 dark:bg-[#16181D] flex items-center justify-between gap-2">
+        <div className="p-3 border-t border-[#1E293B] dark:border-slate-800 bg-[#0F172A]/90 dark:bg-[#16181D] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <Avatar
               name={user?.displayName || "You"}

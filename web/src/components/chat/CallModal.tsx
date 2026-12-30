@@ -49,10 +49,15 @@ export const CallModal: React.FC<CallModalProps> = ({
   const activeChannelRef = useRef<string | null>(initialChannelName || null);
   const isJoinedRef = useRef(false);
   const isJoiningRef = useRef(false);
+  const onCloseRef = useRef(onClose);
 
   // Video container DOM references (Agora renders tracks into HTML elements)
   const remoteVideoContainerRef = useRef<HTMLDivElement>(null);
   const localVideoContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   // Keep state in sync with prop when opening
   useEffect(() => {
@@ -136,9 +141,6 @@ export const CallModal: React.FC<CallModalProps> = ({
       agoraService.playLocalVideo(localVideoContainerRef.current);
     }
   }, [isVideoEnabled]);
-
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
 
   // Agora Lifecycle Setup
   useEffect(() => {

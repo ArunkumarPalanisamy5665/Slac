@@ -136,7 +136,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoadingWorkspaces(false);
     }
-  }, [user?.id, activeWorkspaceId, router]);
+  }, [user, activeWorkspaceId, router]);
 
   useEffect(() => {
     refreshWorkspaces();

@@ -73,10 +73,10 @@ export const CallEventCard: React.FC<CallEventCardProps> = ({
           <button
             type="button"
             onClick={() => onCallBack(isVideo)}
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-[#4A154B] hover:text-white dark:hover:bg-purple-600 dark:hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer shadow-2xs active:scale-95 flex-shrink-0 group/call"
+            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-[#4F46E5] hover:text-white dark:hover:bg-purple-600 dark:hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer shadow-2xs active:scale-95 flex-shrink-0 group/call"
             title={isVideo ? "Call back with video" : "Call back with audio"}
           >
-            <PhoneCall className="w-3.5 h-3.5 text-[#4A154B] dark:text-purple-400 group-hover/call:text-white transition-colors" />
+            <PhoneCall className="w-3.5 h-3.5 text-[#4F46E5] dark:text-purple-400 group-hover/call:text-white transition-colors" />
             <span className="whitespace-nowrap">Call back</span>
           </button>
         )}

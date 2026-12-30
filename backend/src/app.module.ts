@@ -18,6 +18,10 @@ import { SearchModule } from "./modules/search/search.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { EmailModule } from "./modules/email/email.module";
 import { CallsModule } from "./modules/calls/calls.module";
+import { MailModule } from "./modules/mail/mail.module";
+import { DomainsModule } from "./modules/domains/domains.module";
+import { ConversionsModule } from "./modules/conversions/conversions.module";
+import { TranscriptionModule } from "./modules/transcription/transcription.module";
 
 import { CorrelationIdMiddleware } from "./common/middleware/correlation-id.middleware";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
@@ -57,6 +61,10 @@ import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
     SearchModule,
     RealtimeModule,
     CallsModule,
+    MailModule,
+    DomainsModule,
+    ConversionsModule,
+    TranscriptionModule,
   ],
   providers: [
     {

@@ -69,7 +69,9 @@ export const HuddleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Refs to avoid stale closures in event listeners
   const activeHuddleRef = useRef<ActiveHuddle | null>(null);
-  activeHuddleRef.current = activeHuddle;
+  useEffect(() => {
+    activeHuddleRef.current = activeHuddle;
+  }, [activeHuddle]);
 
   // Cleanup Agora on unmount
   useEffect(() => {

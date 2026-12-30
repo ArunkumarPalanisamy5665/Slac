@@ -66,12 +66,12 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
 
   return (
     <>
-      <nav className="w-64 bg-[#350d36] dark:bg-[#1E2228] text-slate-300 flex flex-col flex-shrink-0 select-none border-r border-[#522653] dark:border-slate-800">
+      <nav className="w-64 bg-[#111827] dark:bg-[#0D1321] text-slate-300 flex flex-col flex-shrink-0 select-none border-r border-slate-800/80">
         {/* Workspace Header with Dropdown */}
         <div className="relative">
           <div
             onClick={() => setShowWorkspaceMenu(!showWorkspaceMenu)}
-            className="h-14 px-4 border-b border-[#522653] dark:border-slate-800 flex items-center justify-between hover:bg-white/5 transition-colors cursor-pointer group"
+            className="h-14 px-4 border-b border-slate-800/80 flex items-center justify-between hover:bg-white/5 transition-colors cursor-pointer group"
           >
             <div className="min-w-0 flex-1">
               <h2 className="text-base font-black text-white truncate flex items-center gap-1.5">
@@ -126,7 +126,7 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
                     }}
                     className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
                   >
-                    <UserPlus className="w-3.5 h-3.5 text-[#4A154B] dark:text-purple-400" />
+                    <UserPlus className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                     <span>Invite people to workspace</span>
                   </button>
 
@@ -206,18 +206,18 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
                       className={cn(
                         "w-full text-left px-3 py-1.5 text-xs font-medium flex items-center justify-between transition-colors cursor-pointer",
                         isCurrent
-                          ? "bg-purple-50 dark:bg-purple-950/40 text-[#4A154B] dark:text-purple-300 font-semibold"
+                          ? "bg-purple-50 dark:bg-purple-950/40 text-[#4F46E5] dark:text-purple-300 font-semibold"
                           : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800",
                       )}
                     >
                       <div className="flex items-center gap-2 truncate">
-                        <div className="w-5 h-5 rounded bg-[#4A154B]/10 dark:bg-purple-900 text-[#4A154B] dark:text-purple-300 text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                        <div className="w-5 h-5 rounded bg-[#4F46E5]/10 dark:bg-purple-900 text-[#4F46E5] dark:text-purple-300 text-[10px] font-bold flex items-center justify-center flex-shrink-0">
                           {getInitials(ws.name)}
                         </div>
                         <span className="truncate">{ws.name}</span>
                       </div>
                       {isCurrent && (
-                        <Check className="w-3.5 h-3.5 text-[#4A154B] dark:text-purple-400 flex-shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#4F46E5] dark:text-purple-400 flex-shrink-0" />
                       )}
                     </button>
                   );

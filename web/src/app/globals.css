@@ -1,25 +1,56 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --primary-slack: #4A154B;
-  --primary-slack-hover: #611F69;
+  /* Semantic Brand & Surface Tokens — Deep Slate + Electric Indigo + Teal */
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-rail: #0f172a;
+  --bg-sidebar: #111827;
+  --bg-sidebar-elevated: #1e293b;
+  --border-subtle: #e2e8f0;
+  --border-dark: #1f2937;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+
+  --brand-primary: #4f46e5;
+  --brand-primary-hover: #4338ca;
+  --brand-soft: #eef2ff;
+  --accent-teal: #0d9488;
+  --accent-teal-hover: #0f766e;
+
+  --background: var(--bg-app);
+  --foreground: var(--text-primary);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-slack: var(--primary-slack);
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-teal-accent: var(--accent-teal);
+  --color-rail: var(--bg-rail);
+  --color-sidebar: var(--bg-sidebar);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #1A1D21;
-    --foreground: #ededed;
-  }
+.dark {
+  --bg-app: #090d16;
+  --bg-surface: #111827;
+  --bg-rail: #070b14;
+  --bg-sidebar: #0d1321;
+  --bg-sidebar-elevated: #172033;
+  --border-subtle: #1f2937;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --brand-primary: #6366f1;
+  --brand-primary-hover: #4f46e5;
+  --brand-soft: rgba(99, 102, 241, 0.14);
+  --accent-teal: #14b8a6;
+  --background: var(--bg-app);
+  --foreground: var(--text-primary);
 }
 
 body {
@@ -45,14 +76,15 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(150, 150, 150, 0.2);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(150, 150, 150, 0.4);
+  background: rgba(148, 163, 184, 0.48);
 }
 
 /* Rich text editor and rendered message formatting */
+.os-rich-text ul,
 .slac-rich-text ul,
 [contenteditable] ul {
   list-style-type: disc !important;
@@ -61,6 +93,7 @@ body {
   margin-bottom: 0.35rem !important;
 }
 
+.os-rich-text ol,
 .slac-rich-text ol,
 [contenteditable] ol {
   list-style-type: decimal !important;
@@ -69,6 +102,7 @@ body {
   margin-bottom: 0.35rem !important;
 }
 
+.os-rich-text li,
 .slac-rich-text li,
 [contenteditable] li {
   display: list-item !important;
@@ -76,31 +110,33 @@ body {
   margin-bottom: 0.15rem !important;
 }
 
+.os-rich-text blockquote,
 .slac-rich-text blockquote,
 [contenteditable] blockquote {
-  border-left: 3px solid #0284c7 !important;
+  border-left: 3px solid var(--accent-teal) !important;
   padding-left: 0.75rem !important;
   margin: 0.4rem 0 !important;
   font-style: italic !important;
-  color: #64748b !important;
-  background-color: rgba(2, 132, 199, 0.05) !important;
+  color: var(--text-secondary) !important;
+  background-color: rgba(13, 148, 136, 0.06) !important;
   border-radius: 0 0.375rem 0.375rem 0 !important;
 }
 
+.os-rich-text code,
 .slac-rich-text code,
 [contenteditable] code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   font-size: 0.85em !important;
-  background-color: rgba(147, 51, 234, 0.12) !important;
-  color: #7e22ce !important;
+  background-color: rgba(79, 70, 229, 0.1) !important;
+  color: var(--brand-primary) !important;
   padding: 0.15rem 0.35rem !important;
   border-radius: 0.25rem !important;
 }
 
+.os-rich-text a,
 .slac-rich-text a,
 [contenteditable] a {
-  color: #0284c7 !important;
+  color: var(--accent-teal) !important;
   text-decoration: underline !important;
   font-weight: 500 !important;
 }
-

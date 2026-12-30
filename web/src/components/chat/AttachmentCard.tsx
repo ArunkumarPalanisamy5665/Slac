@@ -439,7 +439,7 @@ export const AttachmentCard: React.FC<AttachmentCardProps> = ({
                 type="button"
                 onClick={handleReceiverDownloadAndReveal}
                 disabled={isDownloading}
-                className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#4A154B] hover:bg-[#611F69] text-white text-xs font-semibold shadow-md transition-transform group-hover/dl:scale-105 active:scale-95 cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold shadow-md transition-transform group-hover/dl:scale-105 active:scale-95 cursor-pointer disabled:opacity-50"
               >
                 {isDownloading ? (
                   <>
@@ -498,7 +498,7 @@ export const AttachmentCard: React.FC<AttachmentCardProps> = ({
           </div>
         ) : loading ? (
           <div className="h-44 w-full flex flex-col items-center justify-center gap-2 text-slate-400 bg-slate-100 dark:bg-slate-800">
-            <Loader2 className="w-5 h-5 animate-spin text-[#4A154B] dark:text-purple-400" />
+            <Loader2 className="w-5 h-5 animate-spin text-[#4F46E5] dark:text-purple-400" />
             <span className="text-xs">Loading image preview...</span>
           </div>
         ) : (
@@ -527,11 +527,11 @@ export const AttachmentCard: React.FC<AttachmentCardProps> = ({
       className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-850 cursor-pointer shadow-xs transition-all max-w-sm w-full group/file"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="p-2 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-[#4A154B] dark:text-purple-400 flex-shrink-0">
+        <div className="p-2 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-[#4F46E5] dark:text-purple-400 flex-shrink-0">
           <FileText className="w-5 h-5" />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate group-hover/file:text-[#4A154B] dark:group-hover/file:text-purple-300 transition-colors">
+          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate group-hover/file:text-[#4F46E5] dark:group-hover/file:text-purple-300 transition-colors">
             {attachment.fileName}
           </p>
           <p className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1.5">
@@ -549,11 +549,11 @@ export const AttachmentCard: React.FC<AttachmentCardProps> = ({
         type="button"
         onClick={!isSender && !isDownloaded ? handleReceiverDownloadAndReveal : handleDownloadOnly}
         disabled={isDownloading}
-        className="p-1.5 rounded-lg text-slate-400 hover:text-[#4A154B] dark:hover:text-purple-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ml-2 flex-shrink-0 cursor-pointer"
+        className="p-1.5 rounded-lg text-slate-400 hover:text-[#4F46E5] dark:hover:text-purple-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ml-2 flex-shrink-0 cursor-pointer"
         title={!isSender && !isDownloaded ? "Download & open" : "Download file"}
       >
         {isDownloading ? (
-          <Loader2 className="w-4 h-4 animate-spin text-[#4A154B]" />
+          <Loader2 className="w-4 h-4 animate-spin text-[#4F46E5]" />
         ) : (
           <Download className="w-4 h-4" />
         )}

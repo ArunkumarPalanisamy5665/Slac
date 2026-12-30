@@ -275,7 +275,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
       {/* Header */}
       <div className="h-14 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-[#4A154B] dark:text-sky-400" />
+          <MessageSquare className="w-4 h-4 text-[#4F46E5] dark:text-sky-400" />
           <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
             Thread
           </h3>

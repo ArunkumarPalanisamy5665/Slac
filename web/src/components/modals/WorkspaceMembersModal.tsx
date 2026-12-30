@@ -187,7 +187,7 @@ export const WorkspaceMembersModal: React.FC<WorkspaceMembersModalProps> = ({
           {/* Header */}
           <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#4A154B] dark:text-purple-400" />
+              <Users className="w-5 h-5 text-[#4F46E5] dark:text-purple-400" />
               <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
                 {currentWorkspace?.name} — Members & Invitations
               </h3>
@@ -414,7 +414,7 @@ export const WorkspaceMembersModal: React.FC<WorkspaceMembersModalProps> = ({
                             <span className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
                               {inv.email}
                             </span>
-                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-purple-100 text-[#4A154B] dark:bg-purple-900/40 dark:text-purple-300 uppercase">
+                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-purple-100 text-[#4F46E5] dark:bg-purple-900/40 dark:text-purple-300 uppercase">
                               {inv.role}
                             </span>
                           </div>

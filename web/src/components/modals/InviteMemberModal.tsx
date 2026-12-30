@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Mail, Shield, UserPlus, X, Check, Copy, Trash2, Clock, Loader2, Send } from "lucide-react";
+import { Mail, Shield, UserPlus, X, Check, Copy, Trash2, Clock, Loader2, Send, RefreshCw } from "lucide-react";
 import { apiClient } from "../../lib/api-client";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
@@ -25,12 +25,14 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invitationToken, setInvitationToken] = useState<string | null>(null);
+  const [deliveryInfo, setDeliveryInfo] = useState<{ delivered?: boolean; provider?: string; resent?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
 
   // Sent invitations list state
   const [sentInvitations, setSentInvitations] = useState<any[]>([]);
   const [loadingSent, setLoadingSent] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
   const loadSentInvitations = useCallback(async () => {
     if (!currentWorkspace) return;
@@ -65,12 +67,18 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
     setLoading(true);
     setError(null);
     setInvitationToken(null);
+    setDeliveryInfo(null);
     try {
       const inv = await apiClient.createWorkspaceInvitation(
         currentWorkspace.id,
         email.trim(),
         role,
       );
+      setDeliveryInfo({
+        delivered: inv?.emailDelivered,
+        provider: inv?.emailProvider,
+        resent: inv?.resent,
+      });
       if (inv?.token) {
         setInvitationToken(inv.token);
       } else {
@@ -81,6 +89,29 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
       setError(err.message || "Failed to create invitation");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async (inv: any) => {
+    if (!currentWorkspace) return;
+    setResendingId(inv.id);
+    try {
+      const updated = await apiClient.resendWorkspaceInvitation(currentWorkspace.id, inv.id);
+      if (updated?.token) {
+        setEmail(inv.email);
+        setInvitationToken(updated.token);
+        setDeliveryInfo({
+          delivered: updated.emailDelivered,
+          provider: updated.emailProvider,
+          resent: true,
+        });
+        setActiveTab("invite");
+      }
+      loadSentInvitations();
+    } catch (err: any) {
+      alert("Failed to resend invitation: " + err.message);
+    } finally {
+      setResendingId(null);
     }
   };
 
@@ -114,7 +145,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-[#4A154B] dark:text-purple-400" />
+            <UserPlus className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
               {currentWorkspace?.name ? `Invite to ${currentWorkspace.name}` : "Workspace Invitations"}
             </h3>
@@ -133,7 +164,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
             onClick={() => setActiveTab("invite")}
             className={`py-3 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeTab === "invite"
-                ? "border-[#4A154B] text-[#4A154B] dark:text-purple-400 dark:border-purple-400"
+                ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400"
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -146,13 +177,13 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
             }}
             className={`py-3 px-4 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeTab === "sent"
-                ? "border-[#4A154B] text-[#4A154B] dark:text-purple-400 dark:border-purple-400"
+                ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400"
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
             <Clock className="w-3.5 h-3.5" /> Sent Invitations
             {sentInvitations.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-purple-100 text-[#4A154B] dark:bg-purple-900/40 dark:text-purple-300">
+              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
                 {sentInvitations.length}
               </span>
             )}
@@ -171,9 +202,15 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
             {invitationToken ? (
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs">
-                  <p className="font-bold">Invitation created!</p>
+                  <p className="font-bold">
+                    {deliveryInfo?.resent ? "Invitation refreshed & resent!" : "Invitation created!"}
+                  </p>
                   <p className="mt-1">
-                    Share this invitation link directly with {email}:
+                    {deliveryInfo?.delivered && deliveryInfo.provider !== "console"
+                      ? `Email dispatched to ${email} via ${deliveryInfo.provider}.`
+                      : deliveryInfo?.provider === "console"
+                        ? `Email provider not configured (dev simulation mode) — share this invite link directly with ${email}:`
+                        : `Share this invitation link directly with ${email}:`}
                   </p>
                   <div className="mt-2.5 flex items-center gap-2">
                     <input
@@ -207,7 +244,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="flex-1 py-2.5 rounded-xl bg-[#4A154B] text-white text-xs font-semibold hover:bg-[#611F69] transition-colors cursor-pointer"
+                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors cursor-pointer"
                   >
                     Done
                   </button>
@@ -227,7 +264,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                       placeholder="name@company.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#4A154B]"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
                     />
                   </div>
                 </div>
@@ -241,7 +278,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                     <select
                       value={role}
                       onChange={(e: any) => setRole(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#4A154B]"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
                     >
                       <option value="MEMBER">Member (Full access to public channels)</option>
                       <option value="ADMIN">Admin (Can manage workspace & members)</option>
@@ -261,7 +298,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                   <button
                     type="submit"
                     disabled={loading || !email}
-                    className="px-5 py-2 text-xs font-bold rounded-xl bg-[#4A154B] hover:bg-[#611F69] text-white disabled:opacity-50 transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
+                    className="px-5 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50 transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
                   >
                     {loading ? "Sending..." : "Send Invitation"}
                   </button>
@@ -276,7 +313,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
           <div className="p-6 flex-1 overflow-y-auto space-y-3">
             {loadingSent ? (
               <div className="flex flex-col items-center justify-center py-10 text-slate-400">
-                <Loader2 className="w-5 h-5 animate-spin text-[#4A154B] dark:text-purple-400 mb-2" />
+                <Loader2 className="w-5 h-5 animate-spin text-indigo-600 dark:text-indigo-400 mb-2" />
                 <p className="text-xs">Loading sent invitations...</p>
               </div>
             ) : sentInvitations.length === 0 ? (
@@ -310,7 +347,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                           <span className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
                             {inv.email}
                           </span>
-                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-purple-100 text-[#4A154B] dark:bg-purple-900/40 dark:text-purple-300 uppercase">
+                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 uppercase">
                             {inv.role}
                           </span>
                         </div>
@@ -335,6 +372,22 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                       </div>
 
                       <div className="flex items-center gap-2 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleResend(inv)}
+                          disabled={isRevoking || resendingId === inv.id}
+                          title="Rotate token and resend invitation"
+                          className="px-2.5 py-1.5 text-indigo-600 hover:text-white hover:bg-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1 text-xs font-semibold disabled:opacity-50"
+                        >
+                          {resendingId === inv.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <>
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              <span>Resend</span>
+                            </>
+                          )}
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleRevoke(inv.id)}

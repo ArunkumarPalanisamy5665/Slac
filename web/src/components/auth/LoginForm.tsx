@@ -40,7 +40,7 @@ export const LoginForm: React.FC = () => {
   return (
     <div className="w-full max-w-md mx-auto p-8 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 backdrop-blur-md">
       <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#4A154B] text-white mb-3 shadow-md">
+        <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#4F46E5] text-white mb-3 shadow-md">
           <MessageSquare className="w-6 h-6" />
         </div>
         <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
@@ -122,7 +122,7 @@ export const LoginForm: React.FC = () => {
         New to Slac?{" "}
         <Link
           href="/register"
-          className="font-semibold text-[#4A154B] dark:text-indigo-400 hover:underline"
+          className="font-semibold text-[#4F46E5] dark:text-indigo-400 hover:underline"
         >
           Create an account
         </Link>

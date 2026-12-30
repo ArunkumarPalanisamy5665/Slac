@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Video, Square, SendHorizontal, X, RotateCcw, Loader2 } from "lucide-react";
 
 interface VideoRecorderModalProps {
@@ -26,19 +26,9 @@ export const VideoRecorderModal: React.FC<VideoRecorderModalProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const videoPreviewUrlRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      initCamera();
-    } else {
-      cleanup();
-    }
-    return () => {
-      cleanup();
-    };
-  }, [isOpen]);
-
-  const cleanup = () => {
+  const cleanup = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       mediaRecorderRef.current.stop();
@@ -47,19 +37,24 @@ export const VideoRecorderModal: React.FC<VideoRecorderModalProps> = ({
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-    if (videoPreviewUrl) {
-      URL.revokeObjectURL(videoPreviewUrl);
+    if (videoPreviewUrlRef.current) {
+      URL.revokeObjectURL(videoPreviewUrlRef.current);
+      videoPreviewUrlRef.current = null;
       setVideoPreviewUrl(null);
     }
     setRecordedBlob(null);
     setIsRecording(false);
     setRecordingTime(0);
     setError(null);
-  };
+  }, []);
 
-  const initCamera = async () => {
+  const initCamera = useCallback(async () => {
     setError(null);
     setRecordedBlob(null);
+    if (videoPreviewUrlRef.current) {
+      URL.revokeObjectURL(videoPreviewUrlRef.current);
+      videoPreviewUrlRef.current = null;
+    }
     setVideoPreviewUrl(null);
     try {
       if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
@@ -81,7 +76,18 @@ export const VideoRecorderModal: React.FC<VideoRecorderModalProps> = ({
     } catch (err: any) {
       console.warn("Camera init exception:", err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      void initCamera();
+    } else {
+      cleanup();
+    }
+    return () => {
+      cleanup();
+    };
+  }, [isOpen, initCamera, cleanup]);
 
   const handleStartRecording = () => {
     chunksRef.current = [];

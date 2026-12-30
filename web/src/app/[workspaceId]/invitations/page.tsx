@@ -608,7 +608,7 @@ function InvitationsContent() {
                 </div>
               ) : receivedInvitations.length === 0 ? (
                 <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-[#4A154B] dark:text-purple-300 flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-[#4F46E5] dark:text-purple-300 flex items-center justify-center mx-auto">
                     <Mail className="w-6 h-6" />
                   </div>
                   <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">
@@ -627,7 +627,7 @@ function InvitationsContent() {
                     >
                       <div className="space-y-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-[#3F0E40] text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-[#0F172A] text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
                             {inv.workspace?.name?.[0]?.toUpperCase() || "W"}
                           </div>
                           <div className="min-w-0">

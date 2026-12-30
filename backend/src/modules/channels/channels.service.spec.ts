@@ -47,6 +47,7 @@ describe("ChannelsService Unit Tests", () => {
     };
 
     realtimeGateway = {
+      broadcastChannelCreated: jest.fn(),
       broadcastChannelUpdated: jest.fn(),
       broadcastChannelArchived: jest.fn(),
       broadcastChannelUnarchived: jest.fn(),

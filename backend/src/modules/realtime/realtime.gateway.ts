@@ -633,6 +633,15 @@ export class RealtimeGateway
     this.server.emit("channel:created", channel);
   }
 
+  async broadcastMailEvent(
+    workspaceId: string,
+    event: "mail:new" | "mail:updated",
+    payload: any,
+  ) {
+    if (!this.server) return;
+    this.server.to(`workspace:${workspaceId}`).emit(event, payload);
+  }
+
   async broadcastChannelUpdated(
     channelId: string,
     workspaceId: string,

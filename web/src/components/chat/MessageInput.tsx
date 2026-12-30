@@ -561,7 +561,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
             {attachment && (
               <div className="px-3 pt-2 flex items-center gap-2">
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-purple-200 dark:border-purple-800 text-xs text-purple-900 dark:text-purple-200 shadow-2xs">
-                  <FileText className="w-3.5 h-3.5 text-[#4A154B] dark:text-purple-400 flex-shrink-0" />
+                  <FileText className="w-3.5 h-3.5 text-[#4F46E5] dark:text-purple-400 flex-shrink-0" />
                   <span className="font-semibold truncate max-w-xs">{attachment.name}</span>
                   <button
                     type="button"

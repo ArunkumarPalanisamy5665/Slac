@@ -80,36 +80,6 @@ export const SharedDrawer: React.FC<SharedDrawerProps> = ({
       }
     });
 
-    // Provide rich sample files if none uploaded yet to showcase the concept (as shown in user image)
-    if (list.length === 0) {
-      list.push(
-        {
-          id: "demo-1",
-          name: "tapipay_integration_document.docx",
-          size: 245000,
-          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          sharedBy: { id: user?.id || "1", name: "me" },
-          createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-        },
-        {
-          id: "demo-2",
-          name: "Force_Update_Backend_Tech.pdf",
-          size: 1420000,
-          type: "application/pdf",
-          sharedBy: { id: user?.id || "1", name: "me" },
-          createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-        },
-        {
-          id: "demo-3",
-          name: "app-release.apk",
-          size: 38500000,
-          type: "application/vnd.android.package-archive",
-          sharedBy: { id: user?.id || "1", name: "me" },
-          createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-        },
-      );
-    }
-
     if (sortOrder === "name") {
       return [...list].sort((a, b) => a.name.localeCompare(b.name));
     }
@@ -117,7 +87,7 @@ export const SharedDrawer: React.FC<SharedDrawerProps> = ({
       return [...list].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     }
     return [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [messages, user?.id, sortOrder]);
+  }, [messages, user, sortOrder]);
 
   // 2. Extract links from message contents using URL regex
   const links = useMemo(() => {
@@ -159,41 +129,11 @@ export const SharedDrawer: React.FC<SharedDrawerProps> = ({
       }
     });
 
-    // Provide default rich links if empty to match Image 1
-    if (list.length === 0) {
-      list.push(
-        {
-          id: "link-1",
-          url: "https://share.gemini.google/PJ84ljV...",
-          domain: "share.gemini.google",
-          name: "share.gemini.google",
-          sharedBy: { id: user?.id || "1", name: "me" },
-          createdAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-        },
-        {
-          id: "link-2",
-          url: "https://pagomicelular.com/portal/",
-          domain: "pagomicelular.com",
-          name: "PagosDirectos",
-          sharedBy: { id: "praveen-1", name: "Praveen K..." },
-          createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-        },
-        {
-          id: "link-3",
-          url: "https://homo.tapipay.la/c/MX-S-971...",
-          domain: "homo.tapipay.la",
-          name: "homo.tapipay.la",
-          sharedBy: { id: "praveen-1", name: "Praveen K..." },
-          createdAt: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
-        },
-      );
-    }
-
     if (sortOrder === "name") {
       return [...list].sort((a, b) => a.name.localeCompare(b.name));
     }
     return [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [messages, user?.id, sortOrder]);
+  }, [messages, user, sortOrder]);
 
   const toggleSort = () => {
     setSortOrder((prev) => (prev === "newest" ? "name" : "newest"));
@@ -280,7 +220,7 @@ export const SharedDrawer: React.FC<SharedDrawerProps> = ({
       <div className="h-14 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 flex-shrink-0">
         <div className="flex items-center gap-2">
           {/* Active Tab Pill: Shared */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-[#4A154B] dark:text-purple-300 font-bold text-xs shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-[#4F46E5] dark:text-purple-300 font-bold text-xs shadow-2xs">
             <Folder className="w-3.5 h-3.5 fill-current" />
             <span>Shared</span>
           </div>
@@ -323,7 +263,7 @@ export const SharedDrawer: React.FC<SharedDrawerProps> = ({
             onClick={() => setIsFilesExpanded(!isFilesExpanded)}
             className="w-full flex items-center justify-between text-left text-sm font-bold text-slate-900 dark:text-slate-100 cursor-pointer group"
           >
-            <span className="group-hover:text-[#4A154B] dark:group-hover:text-indigo-400 transition-colors">
+            <span className="group-hover:text-[#4F46E5] dark:group-hover:text-indigo-400 transition-colors">
               Files ({files.length})
             </span>
             {isFilesExpanded ? (
@@ -349,7 +289,7 @@ export const SharedDrawer: React.FC<SharedDrawerProps> = ({
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       {getFileIcon(f.name, f.type)}
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-[#4A154B] dark:group-hover:text-indigo-400">
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-[#4F46E5] dark:group-hover:text-indigo-400">
                           {f.name}
                         </p>
                       </div>
@@ -385,7 +325,7 @@ export const SharedDrawer: React.FC<SharedDrawerProps> = ({
             onClick={() => setIsLinksExpanded(!isLinksExpanded)}
             className="w-full flex items-center justify-between text-left text-sm font-bold text-slate-900 dark:text-slate-100 cursor-pointer group"
           >
-            <span className="group-hover:text-[#4A154B] dark:group-hover:text-indigo-400 transition-colors">
+            <span className="group-hover:text-[#4F46E5] dark:group-hover:text-indigo-400 transition-colors">
               Links ({links.length})
             </span>
             {isLinksExpanded ? (
@@ -414,7 +354,7 @@ export const SharedDrawer: React.FC<SharedDrawerProps> = ({
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       {getLinkIcon(l.domain)}
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-[#4A154B] dark:group-hover:text-indigo-400">
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-[#4F46E5] dark:group-hover:text-indigo-400">
                           {l.name}
                         </p>
                         <p className="text-[11px] text-slate-400 truncate">{l.url}</p>

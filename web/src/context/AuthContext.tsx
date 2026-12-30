@@ -43,7 +43,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const getRedirectTarget = () => {
     if (typeof window === "undefined") return "/";
     const params = new URLSearchParams(window.location.search);
-    return params.get("redirect") || "/";
+    const target = params.get("redirect") || "/";
+    // Only allow safe relative in-app paths
+    if (!target.startsWith("/") || target.startsWith("//")) return "/";
+    return target;
   };
 
   const login = async (email: string, password: string) => {

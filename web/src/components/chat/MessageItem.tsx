@@ -91,7 +91,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
       }
     }
     return Array.from(map.values());
-  }, [message.reactions, user?.id, isAuthor]);
+  }, [message.reactions, user, isAuthor]);
 
   const userHasThumbsUp = groupedReactions.some((g) => g.emoji === "👍" && g.hasReacted);
   const userHasHeart = groupedReactions.some((g) => g.emoji === "❤️" && g.hasReacted);
@@ -263,7 +263,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
                 {!isThreadRoot && onOpenThread && (
                   <button
                     onClick={() => onOpenThread(message)}
-                    className="p-1 text-slate-500 hover:text-[#4A154B] dark:hover:text-purple-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors cursor-pointer"
+                    className="p-1 text-slate-500 hover:text-[#4F46E5] dark:hover:text-purple-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors cursor-pointer"
                     title="Reply in thread"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
@@ -295,7 +295,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
                   <textarea
                     value={editContent}
                     onChange={(e) => setEditContent(e.target.value)}
-                    className="w-full p-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#4A154B]"
+                    className="w-full p-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
                     rows={2}
                   />
                   <div className="flex items-center justify-end gap-2">
@@ -311,7 +311,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
                     <button
                       onClick={handleSaveEdit}
                       disabled={isSavingEdit || !editContent.trim()}
-                      className="px-2.5 py-1 text-xs font-semibold rounded-md bg-[#4A154B] text-white hover:bg-[#611F69] disabled:opacity-50 transition-colors"
+                      className="px-2.5 py-1 text-xs font-semibold rounded-md bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-50 transition-colors"
                     >
                       <Check className="w-3 h-3 inline mr-1" /> Save
                     </button>
@@ -497,7 +497,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
                 {!isThreadRoot && onOpenThread && (
                   <button
                     onClick={() => onOpenThread(message)}
-                    className="p-1 text-slate-500 hover:text-[#4A154B] dark:hover:text-purple-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors cursor-pointer"
+                    className="p-1 text-slate-500 hover:text-[#4F46E5] dark:hover:text-purple-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors cursor-pointer"
                     title="Reply in thread"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />

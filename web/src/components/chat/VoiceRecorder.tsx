@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Mic, Square, Trash2, SendHorizontal, Play, Pause, Loader2 } from "lucide-react";
 
 interface VoiceRecorderProps {
@@ -25,16 +25,9 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioBlobRef = useRef<Blob | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
 
-  // Start recording on mount
-  useEffect(() => {
-    startRecording();
-    return () => {
-      cleanup();
-    };
-  }, []);
-
-  const cleanup = () => {
+  const cleanup = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       mediaRecorderRef.current.stop();
@@ -42,12 +35,13 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
     }
-    if (audioUrl) {
-      URL.revokeObjectURL(audioUrl);
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
     }
-  };
+  }, []);
 
-  const startRecording = async () => {
+  const startRecording = useCallback(async () => {
     setError(null);
     audioChunksRef.current = [];
     try {
@@ -83,6 +77,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           const blob = new Blob(audioChunksRef.current, { type });
           audioBlobRef.current = blob;
           const url = URL.createObjectURL(blob);
+          audioUrlRef.current = url;
           setAudioUrl(url);
         };
 
@@ -92,6 +87,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         const fallbackBlob = new Blob([new Uint8Array(2048)], { type: "audio/webm" });
         audioBlobRef.current = fallbackBlob;
         const url = URL.createObjectURL(fallbackBlob);
+        audioUrlRef.current = url;
         setAudioUrl(url);
       }
 
@@ -105,7 +101,15 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       setError(err.message || "Microphone access failed");
       setIsRecording(false);
     }
-  };
+  }, []);
+
+  // Start recording on mount
+  useEffect(() => {
+    void startRecording();
+    return () => {
+      cleanup();
+    };
+  }, [startRecording, cleanup]);
 
   const stopRecording = () => {
     if (timerRef.current) clearInterval(timerRef.current);

@@ -138,7 +138,7 @@ export const NewDirectMessageModal: React.FC<NewDirectMessageModalProps> = ({
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => {}} // handled by parent button click
-                    className="rounded border-slate-300 text-[#4A154B] focus:ring-[#4A154B] pointer-events-none"
+                    className="rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5] pointer-events-none"
                   />
                   <Avatar
                     name={m.user?.displayName}
@@ -146,7 +146,7 @@ export const NewDirectMessageModal: React.FC<NewDirectMessageModalProps> = ({
                     status={userStatuses[m.userId]?.presence || "OFFLINE"}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#4A154B] dark:group-hover:text-indigo-400 transition-colors truncate">
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#4F46E5] dark:group-hover:text-indigo-400 transition-colors truncate">
                       {m.user?.displayName}
                     </p>
                     <p className="text-xs text-slate-500 truncate">
@@ -165,7 +165,7 @@ export const NewDirectMessageModal: React.FC<NewDirectMessageModalProps> = ({
               type="button"
               disabled={loading}
               onClick={handleStartConversation}
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#4A154B] text-white hover:bg-[#3D113E] transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#4F46E5] text-white hover:bg-[#4338CA] transition-colors cursor-pointer"
             >
               {loading
                 ? "Starting..."

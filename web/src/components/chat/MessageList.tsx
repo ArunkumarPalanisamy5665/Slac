@@ -83,11 +83,61 @@ export const MessageList: React.FC<MessageListProps> = ({
     return map;
   }, [messages]);
 
+  // Calculate which message should display the read receipt profile icon for each reader
+  // (Must run unconditionally before any early return to satisfy Rules of Hooks)
+  const readersByMessageId = useMemo(() => {
+    if (!readReceipts || readReceipts.length === 0 || !messages || messages.length === 0) {
+      return {};
+    }
+
+    const map: Record<
+      string,
+      Array<{ id: string; displayName: string; avatarUrl?: string | null }>
+    > = {};
+
+    const latestReceiptByUser = new Map<string, (typeof readReceipts)[0]>();
+    for (const r of readReceipts) {
+      if (user?.id && r.userId === user.id) continue;
+      const existing = latestReceiptByUser.get(r.userId);
+      if (!existing || new Date(r.lastReadAt || 0) > new Date(existing.lastReadAt || 0)) {
+        latestReceiptByUser.set(r.userId, r);
+      }
+    }
+
+    for (const [readerId, receipt] of latestReceiptByUser.entries()) {
+      let targetMessage = messages.find((m) => m.id === receipt.lastReadMessageId);
+
+      if (!targetMessage && receipt.lastReadAt) {
+        const readTime = new Date(receipt.lastReadAt).getTime();
+        for (let i = messages.length - 1; i >= 0; i--) {
+          const m = messages[i];
+          if (m.authorId === user?.id && new Date(m.createdAt).getTime() <= readTime) {
+            targetMessage = m;
+            break;
+          }
+        }
+      }
+
+      if (targetMessage && targetMessage.authorId === user?.id) {
+        if (!map[targetMessage.id]) {
+          map[targetMessage.id] = [];
+        }
+        map[targetMessage.id].push({
+          id: readerId,
+          displayName: receipt.user?.displayName || "Member",
+          avatarUrl: receipt.user?.avatarUrl,
+        });
+      }
+    }
+
+    return map;
+  }, [readReceipts, messages, user]);
+
   if (loading && messages.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center text-slate-400">
         <div className="flex flex-col items-center gap-2">
-          <div className="w-6 h-6 border-2 border-[#4A154B] border-t-transparent rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-[#4F46E5] border-t-transparent rounded-full animate-spin" />
           <p className="text-xs font-medium">Loading messages...</p>
         </div>
       </div>
@@ -122,60 +172,6 @@ export const MessageList: React.FC<MessageListProps> = ({
       showSeparator,
     };
   });
-
-  // Calculate which message should display the read receipt profile icon for each reader
-  const readersByMessageId = useMemo(() => {
-    if (!readReceipts || readReceipts.length === 0 || !messages || messages.length === 0) {
-      return {};
-    }
-
-    const map: Record<
-      string,
-      Array<{ id: string; displayName: string; avatarUrl?: string | null }>
-    > = {};
-
-    // Group receipts by reader user, keeping the latest one
-    const latestReceiptByUser = new Map<string, (typeof readReceipts)[0]>();
-    for (const r of readReceipts) {
-      if (user?.id && r.userId === user.id) continue; // Don't show myself as reader
-      const existing = latestReceiptByUser.get(r.userId);
-      if (!existing || new Date(r.lastReadAt || 0) > new Date(existing.lastReadAt || 0)) {
-        latestReceiptByUser.set(r.userId, r);
-      }
-    }
-
-    for (const [readerId, receipt] of latestReceiptByUser.entries()) {
-      // Find the message that this receipt refers to
-      // Priority 1: exact lastReadMessageId match
-      let targetMessage = messages.find((m) => m.id === receipt.lastReadMessageId);
-
-      // Priority 2: latest message sent by current user that was created on or before lastReadAt
-      if (!targetMessage && receipt.lastReadAt) {
-        const readTime = new Date(receipt.lastReadAt).getTime();
-        for (let i = messages.length - 1; i >= 0; i--) {
-          const m = messages[i];
-          if (m.authorId === user?.id && new Date(m.createdAt).getTime() <= readTime) {
-            targetMessage = m;
-            break;
-          }
-        }
-      }
-
-      // Display the read indicator on messages sent by current user
-      if (targetMessage && targetMessage.authorId === user?.id) {
-        if (!map[targetMessage.id]) {
-          map[targetMessage.id] = [];
-        }
-        map[targetMessage.id].push({
-          id: readerId,
-          displayName: receipt.user?.displayName || "Member",
-          avatarUrl: receipt.user?.avatarUrl,
-        });
-      }
-    }
-
-    return map;
-  }, [readReceipts, messages, user?.id]);
 
   return (
     <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-1 min-w-0 max-w-full">

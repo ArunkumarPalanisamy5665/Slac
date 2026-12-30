@@ -80,7 +80,7 @@ export default function RootHomePage() {
 
   if (authLoading || loadingWorkspaces || !user) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-[#3F0E40] text-white">
+      <div className="h-screen w-screen flex items-center justify-center bg-[#0F172A] text-white">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin" />
           <p className="text-sm font-bold tracking-wide">Loading workspace...</p>
@@ -93,7 +93,7 @@ export default function RootHomePage() {
   return (
     <MainShell>
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center max-w-lg mx-auto">
-        <div className="w-16 h-16 rounded-2xl bg-[#4A154B]/10 text-[#4A154B] dark:bg-indigo-950/40 dark:text-indigo-300 flex items-center justify-center mb-4">
+        <div className="w-16 h-16 rounded-2xl bg-[#4F46E5]/10 text-[#4F46E5] dark:bg-indigo-950/40 dark:text-indigo-300 flex items-center justify-center mb-4">
           <Users className="w-8 h-8" />
         </div>
         <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">
@@ -103,7 +103,7 @@ export default function RootHomePage() {
         {/* Received Invitations Card */}
         {receivedInvites.length > 0 && (
           <div className="w-full mt-6 p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-left space-y-3 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#4A154B] dark:text-purple-300">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#4F46E5] dark:text-purple-300">
               <Mail className="w-4 h-4" />
               <span>
                 You have {receivedInvites.length} pending workspace invitation
@@ -120,7 +120,7 @@ export default function RootHomePage() {
                     className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shadow-xs"
                   >
                     <div className="min-w-0 flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#4A154B]/10 dark:bg-purple-950 text-[#4A154B] dark:text-purple-300 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#4F46E5]/10 dark:bg-purple-950 text-[#4F46E5] dark:text-purple-300 flex items-center justify-center font-bold text-xs flex-shrink-0">
                         <Building2 className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">

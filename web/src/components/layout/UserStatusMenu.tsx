@@ -302,7 +302,7 @@ export const UserStatusMenu: React.FC = () => {
                     value={customText}
                     onChange={(e) => setCustomText(e.target.value)}
                     placeholder="What's your status?"
-                    className="flex-1 px-2.5 py-1 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-none focus:outline-none focus:ring-1 focus:ring-[#4A154B]"
+                    className="flex-1 px-2.5 py-1 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-none focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
                     autoFocus
                     onKeyDown={(e) => {
                       if (e.key === "Enter") handleSaveCustom();
@@ -321,7 +321,7 @@ export const UserStatusMenu: React.FC = () => {
                     type="button"
                     onClick={handleSaveCustom}
                     disabled={!customText.trim()}
-                    className="px-3 py-0.5 text-xs font-semibold bg-[#4A154B] text-white rounded-md hover:bg-[#611F69] disabled:opacity-50 cursor-pointer"
+                    className="px-3 py-0.5 text-xs font-semibold bg-[#4F46E5] text-white rounded-md hover:bg-[#4338CA] disabled:opacity-50 cursor-pointer"
                   >
                     Save
                   </button>

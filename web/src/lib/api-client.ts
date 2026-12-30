@@ -476,6 +476,19 @@ class ApiClient {
     return res.data;
   }
 
+  async resendWorkspaceInvitation(
+    workspaceId: string,
+    invitationId: string,
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/invitations/${invitationId}/resend`,
+      {
+        method: "POST",
+      },
+    );
+    return res.data;
+  }
+
   async revokeWorkspaceInvitation(
     workspaceId: string,
     invitationId: string,
@@ -518,6 +531,241 @@ class ApiClient {
       {
         method: "POST",
       },
+    );
+    return res.data;
+  }
+
+  // Unified Mail Engine
+  async listMailAccounts(workspaceId: string) {
+    const res = await this.request<any[]>(
+      `/api/proxy/workspaces/${workspaceId}/mail/accounts`,
+    );
+    return res.data;
+  }
+
+  async createMailAccount(
+    workspaceId: string,
+    payload: { address: string; displayName: string; isShared?: boolean; isDefault?: boolean },
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/mail/accounts`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.data;
+  }
+
+  async listMailThreads(
+    workspaceId: string,
+    folder: "inbox" | "shared" | "assigned" | "sent" | "closed" = "inbox",
+    q?: string,
+  ) {
+    const res = await this.request<any[]>(
+      `/api/proxy/workspaces/${workspaceId}/mail/threads`,
+      { params: q ? { folder, q } : { folder } },
+    );
+    return res.data;
+  }
+
+  async getMailThread(workspaceId: string, threadId: string) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/mail/threads/${threadId}`,
+    );
+    return res.data;
+  }
+
+  async sendMail(
+    workspaceId: string,
+    payload: {
+      accountId?: string;
+      to: string[];
+      cc?: string[];
+      subject: string;
+      bodyText: string;
+    },
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/mail/send`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.data;
+  }
+
+  async replyMailThread(
+    workspaceId: string,
+    threadId: string,
+    payload: { bodyText: string; isInternalNote?: boolean },
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/mail/threads/${threadId}/reply`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.data;
+  }
+
+  async updateMailThread(
+    workspaceId: string,
+    threadId: string,
+    payload: {
+      status?: "OPEN" | "SNOOZED" | "CLOSED";
+      isUnread?: boolean;
+      assignedToId?: string | null;
+      linkedChannelId?: string | null;
+    },
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/mail/threads/${threadId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.data;
+  }
+
+  // Custom Domains & Routing Rules
+  async listDomains(workspaceId: string) {
+    const res = await this.request<any[]>(
+      `/api/proxy/workspaces/${workspaceId}/domains`,
+    );
+    return res.data;
+  }
+
+  async addDomain(workspaceId: string, domain: string, isPrimary = false) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/domains`,
+      {
+        method: "POST",
+        body: JSON.stringify({ domain, isPrimary }),
+      },
+    );
+    return res.data;
+  }
+
+  async verifyDomain(workspaceId: string, domainId: string) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/domains/${domainId}/verify`,
+      {
+        method: "POST",
+      },
+    );
+    return res.data;
+  }
+
+  async deleteDomain(workspaceId: string, domainId: string) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/domains/${domainId}`,
+      {
+        method: "DELETE",
+      },
+    );
+    return res.data;
+  }
+
+  async addRoutingRule(
+    workspaceId: string,
+    domainId: string,
+    payload: {
+      matchAddress: string;
+      targetType: "CHANNEL" | "SHARED_INBOX" | "USER";
+      targetId: string;
+      autoReplyEnabled?: boolean;
+    },
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/domains/${domainId}/rules`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.data;
+  }
+
+  async toggleRoutingRule(
+    workspaceId: string,
+    ruleId: string,
+    active: boolean,
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/domains/rules/${ruleId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ active }),
+      },
+    );
+    return res.data;
+  }
+
+  async deleteRoutingRule(workspaceId: string, ruleId: string) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/domains/rules/${ruleId}`,
+      {
+        method: "DELETE",
+      },
+    );
+    return res.data;
+  }
+
+  // Chat <-> Email Thread Conversions
+  async convertEmailToChannel(
+    workspaceId: string,
+    threadId: string,
+    channelId: string,
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/conversions/email/${threadId}/to-channel`,
+      {
+        method: "POST",
+        body: JSON.stringify({ channelId }),
+      },
+    );
+    return res.data;
+  }
+
+  async convertChatToEmail(
+    workspaceId: string,
+    messageId: string,
+    to: string[],
+    subject: string,
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/workspaces/${workspaceId}/conversions/chat/${messageId}/to-email`,
+      {
+        method: "POST",
+        body: JSON.stringify({ to, subject }),
+      },
+    );
+    return res.data;
+  }
+
+  // Hybrid Voice-to-Text Transcription
+  async transcribeAttachment(
+    attachmentId: string,
+    language = "en",
+    audioUrl?: string,
+  ) {
+    const res = await this.request<any>(
+      `/api/proxy/attachments/${attachmentId}/transcribe`,
+      {
+        method: "POST",
+        body: JSON.stringify({ language, ...(audioUrl ? { audioUrl } : {}) }),
+      },
+    );
+    return res.data;
+  }
+
+  async getAttachmentTranscript(attachmentId: string) {
+    const res = await this.request<any>(
+      `/api/proxy/attachments/${attachmentId}/transcript`,
     );
     return res.data;
   }

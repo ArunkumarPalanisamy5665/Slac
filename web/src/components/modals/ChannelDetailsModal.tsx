@@ -248,7 +248,7 @@ export const ChannelDetailsModal: React.FC<ChannelDetailsModalProps> = ({
             onClick={() => setActiveTab("about")}
             className={`py-3 px-3 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
               activeTab === "about"
-                ? "border-[#4A154B] text-[#4A154B] dark:text-purple-400"
+                ? "border-[#4F46E5] text-[#4F46E5] dark:text-purple-400"
                 : "border-transparent text-slate-500 hover:text-slate-900"
             }`}
           >
@@ -258,7 +258,7 @@ export const ChannelDetailsModal: React.FC<ChannelDetailsModalProps> = ({
             onClick={() => setActiveTab("members")}
             className={`py-3 px-3 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
               activeTab === "members"
-                ? "border-[#4A154B] text-[#4A154B] dark:text-purple-400"
+                ? "border-[#4F46E5] text-[#4F46E5] dark:text-purple-400"
                 : "border-transparent text-slate-500 hover:text-slate-900"
             }`}
           >
@@ -297,7 +297,7 @@ export const ChannelDetailsModal: React.FC<ChannelDetailsModalProps> = ({
                     <button
                       onClick={handleSaveTopic}
                       disabled={isSavingTopic}
-                      className="px-3 py-1 rounded bg-[#4A154B] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1 rounded bg-[#4F46E5] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
                     >
                       <Check className="w-3 h-3" /> Save
                     </button>
@@ -396,7 +396,7 @@ export const ChannelDetailsModal: React.FC<ChannelDetailsModalProps> = ({
               <div className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <UserPlus className="w-3.5 h-3.5 text-[#4A154B] dark:text-purple-400" />
+                    <UserPlus className="w-3.5 h-3.5 text-[#4F46E5] dark:text-purple-400" />
                     Add people to #{channel.name}
                   </span>
                   <span className="text-[11px] text-slate-400">
@@ -425,7 +425,7 @@ export const ChannelDetailsModal: React.FC<ChannelDetailsModalProps> = ({
                     <button
                       onClick={handleAddMember}
                       disabled={!selectedAddUserId || isAddingMember}
-                      className="px-4 py-2 rounded-lg bg-[#4A154B] hover:bg-[#611F69] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer shadow-xs"
+                      className="px-4 py-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer shadow-xs"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       {isAddingMember ? "Adding..." : "Add"}

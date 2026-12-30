@@ -1,8 +1,9 @@
 import { io, Socket } from "socket.io-client";
 import { Message } from "./types";
 
-const SOCKET_URL =
-  process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3000";
+import { getSocketUrl } from "./env";
+
+const SOCKET_URL = getSocketUrl();
 
 let socketInstance: Socket | null = null;
 

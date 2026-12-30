@@ -24,7 +24,7 @@ export default function WorkspaceIndexPage() {
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500">
         {loadingChannels ? (
           <div className="flex flex-col items-center gap-2">
-            <div className="w-6 h-6 border-2 border-[#4A154B] border-t-transparent rounded-full animate-spin" />
+            <div className="w-6 h-6 border-2 border-[#4F46E5] border-t-transparent rounded-full animate-spin" />
             <p className="text-xs">Loading channels...</p>
           </div>
         ) : (

@@ -58,6 +58,27 @@ export class InvitationsController {
     };
   }
 
+  @Post("workspaces/:workspaceId/invitations/:invitationId/resend")
+  @UseGuards(WorkspaceRoleGuard)
+  @Roles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Resend and rotate token for a pending invitation (Admin/Owner)" })
+  async resendInvitation(
+    @Param("workspaceId") workspaceId: string,
+    @Param("invitationId") invitationId: string,
+    @CurrentUser("id") actorId: string,
+  ) {
+    const result = await this.invitationsService.resendInvitation(
+      workspaceId,
+      actorId,
+      invitationId,
+    );
+    return {
+      message: "Invitation resent successfully",
+      data: result,
+    };
+  }
+
   @Delete("workspaces/:workspaceId/invitations/:invitationId")
   @UseGuards(WorkspaceRoleGuard)
   @Roles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)

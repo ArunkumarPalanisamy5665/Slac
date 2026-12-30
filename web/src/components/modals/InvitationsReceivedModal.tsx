@@ -86,7 +86,7 @@ export const InvitationsReceivedModal: React.FC<InvitationsReceivedModalProps> =
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Mail className="w-5 h-5 text-[#4A154B] dark:text-purple-400" />
+            <Mail className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
               Workspace Invitations ({invitations.length})
             </h3>
@@ -109,7 +109,7 @@ export const InvitationsReceivedModal: React.FC<InvitationsReceivedModalProps> =
 
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin text-[#4A154B] dark:text-purple-400 mb-2" />
+              <Loader2 className="w-6 h-6 animate-spin text-indigo-600 dark:text-indigo-400 mb-2" />
               <p className="text-xs">Checking for invitations...</p>
             </div>
           ) : invitations.length === 0 ? (
@@ -134,7 +134,7 @@ export const InvitationsReceivedModal: React.FC<InvitationsReceivedModalProps> =
                     className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#4A154B]/10 dark:bg-purple-950/50 text-[#4A154B] dark:text-purple-300 flex items-center justify-center font-bold text-base flex-shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-500/10 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center font-bold text-base flex-shrink-0">
                         <Building2 className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -142,7 +142,7 @@ export const InvitationsReceivedModal: React.FC<InvitationsReceivedModalProps> =
                           <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
                             {inv.workspace?.name || "Workspace"}
                           </h4>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-[#4A154B] dark:bg-purple-900/40 dark:text-purple-300 uppercase tracking-wider">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 uppercase tracking-wider">
                             {inv.role}
                           </span>
                         </div>

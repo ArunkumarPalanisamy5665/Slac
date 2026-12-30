@@ -91,7 +91,7 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
             type="checkbox"
             checked={isPrivate}
             onChange={(e) => setIsPrivate(e.target.checked)}
-            className="mt-1 h-4 w-4 rounded border-slate-300 text-[#4A154B] focus:ring-[#4A154B]"
+            className="mt-1 h-4 w-4 rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]"
           />
           <label htmlFor="private-checkbox" className="text-xs select-none">
             <span className="font-bold text-slate-900 dark:text-slate-100 block">

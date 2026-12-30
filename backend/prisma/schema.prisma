@@ -130,6 +130,10 @@ model User {
   hostedMeetings         Meeting[]               @relation("HostedMeetings")
   meetingParticipations  Participant[]
 
+  emailAccounts          EmailAccount[]
+  assignedEmailThreads   EmailThread[]           @relation("AssignedEmailThreads")
+  authoredEmailMessages  EmailMessage[]          @relation("AuthoredEmailMessages")
+
   @@index([email])
 }
 
@@ -177,6 +181,10 @@ model Workspace {
   conversations Conversation[]
   auditLogs     AuditLog[]
   meetings      Meeting[]
+  emailAccounts EmailAccount[]
+  emailThreads  EmailThread[]
+  customDomains CustomDomain[]
+  threadConversions ThreadConversion[]
 
   @@index([slug])
 }
@@ -232,6 +240,7 @@ model Channel {
   messages     Message[]
   readReceipts ReadReceipt[]
   meetings     Meeting[]
+  linkedEmailThreads EmailThread[]
 
   @@unique([workspaceId, name])
   @@index([workspaceId])
@@ -371,6 +380,7 @@ model Attachment {
   storageBucket String
   status        AttachmentStatus @default(PENDING)
   createdAt     DateTime         @default(now())
+  transcript    VoiceTranscript?
 
   @@index([uploaderId])
   @@index([messageId])
@@ -498,4 +508,196 @@ model Participant {
 
   @@unique([meetingId, userId])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2: Unified Mail Engine (Personal + Shared Team Inbox)
+// ---------------------------------------------------------------------------
+
+enum EmailProvider {
+  RESEND
+  SMTP
+  CONSOLE
+}
+
+enum EmailThreadStatus {
+  OPEN
+  SNOOZED
+  CLOSED
+}
+
+enum EmailDirection {
+  INBOUND
+  OUTBOUND
+  INTERNAL_NOTE
+}
+
+model EmailAccount {
+  id          String        @id @default(uuid())
+  workspaceId String
+  userId      String?       // null => Shared Team Inbox (e.g. support@company.com)
+  address     String
+  displayName String
+  provider    EmailProvider @default(CONSOLE)
+  isDefault   Boolean       @default(false)
+  isShared    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  threads     EmailThread[]
+
+  @@unique([workspaceId, address])
+  @@index([workspaceId, isShared])
+  @@index([userId])
+}
+
+model EmailThread {
+  id              String            @id @default(uuid())
+  workspaceId     String
+  accountId       String
+  subject         String
+  snippet         String?
+  status          EmailThreadStatus @default(OPEN)
+  isUnread        Boolean           @default(true)
+  assignedToId    String?
+  linkedChannelId String?
+  lastMessageAt   DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  workspace       Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account         EmailAccount      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  assignedTo      User?             @relation("AssignedEmailThreads", fields: [assignedToId], references: [id], onDelete: SetNull)
+  linkedChannel   Channel?          @relation(fields: [linkedChannelId], references: [id], onDelete: SetNull)
+  messages        EmailMessage[]
+
+  @@index([workspaceId, status, lastMessageAt])
+  @@index([accountId, lastMessageAt])
+  @@index([assignedToId])
+}
+
+model EmailMessage {
+  id               String         @id @default(uuid())
+  threadId         String
+  authorId         String?
+  direction        EmailDirection
+  messageIdHeader  String?        @unique
+  inReplyTo        String?
+  referencesHeader String?
+  fromAddress      String
+  toAddresses      String[]
+  ccAddresses      String[]       @default([])
+  subject          String
+  bodyText         String
+  bodyHtml         String?
+  sentAt           DateTime       @default(now())
+  createdAt        DateTime       @default(now())
+
+  thread           EmailThread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author           User?          @relation("AuthoredEmailMessages", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, sentAt])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3: Custom Domains, Inbound Routing & Chat <-> Email Conversion
+// ---------------------------------------------------------------------------
+
+enum DomainStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum RoutingTargetType {
+  CHANNEL
+  SHARED_INBOX
+  USER
+}
+
+enum ConversionSide {
+  CHAT
+  EMAIL
+}
+
+model CustomDomain {
+  id               String              @id @default(uuid())
+  workspaceId      String
+  domain           String              @unique
+  status           DomainStatus        @default(PENDING)
+  providerDomainId String?
+  mxRecord         String?
+  spfRecord        String?
+  dkimRecordsJson  Json?
+  isPrimary        Boolean             @default(false)
+  verifiedAt       DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  workspace        Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  routingRules     DomainRoutingRule[]
+
+  @@index([workspaceId, status])
+}
+
+model DomainRoutingRule {
+  id               String            @id @default(uuid())
+  domainId         String
+  matchAddress     String            // e.g. support@acme.com
+  targetType       RoutingTargetType @default(CHANNEL)
+  targetId         String
+  autoReplyEnabled Boolean           @default(false)
+  active           Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  domain           CustomDomain      @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@unique([domainId, matchAddress])
+  @@index([matchAddress, active])
+}
+
+model ThreadConversion {
+  id            String         @id @default(uuid())
+  workspaceId   String
+  sourceType    ConversionSide
+  sourceId      String
+  targetType    ConversionSide
+  targetId      String
+  convertedById String
+  createdAt     DateTime       @default(now())
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, sourceType, sourceId])
+  @@index([workspaceId, targetType, targetId])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4: Hybrid Voice-to-Text Engine
+// ---------------------------------------------------------------------------
+
+enum TranscriptStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model VoiceTranscript {
+  id           String           @id @default(uuid())
+  attachmentId String           @unique
+  language     String           @default("en")
+  provider     String           @default("console")
+  status       TranscriptStatus @default(PENDING)
+  text         String?
+  durationSec  Int?
+  errorMessage String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  attachment   Attachment       @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
+
+  @@index([status])
 }

@@ -33,7 +33,7 @@ export default function GlobalError({
         <div className="flex items-center justify-center gap-3 pt-2">
           <Button
             onClick={() => reset()}
-            className="flex items-center gap-2 bg-[#4A154B] hover:bg-[#3F0E40] text-white"
+            className="flex items-center gap-2 bg-[#4F46E5] hover:bg-[#0F172A] text-white"
           >
             <RefreshCw className="w-4 h-4" />
             Try again

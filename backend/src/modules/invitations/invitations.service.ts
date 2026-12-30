@@ -50,28 +50,52 @@ export class InvitationsService {
       Date.now() + INVITATION_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
     );
 
-    const invitation = await this.prisma.workspaceInvitation.create({
-      data: {
+    // Prevent duplicate pending invitations for the same email: rotate token & expiry in place
+    const existingPending = await this.prisma.workspaceInvitation.findFirst({
+      where: {
         workspaceId,
-        inviterId,
         email,
-        tokenHash,
-        role: dto.role || WorkspaceRole.MEMBER,
-        expiresAt,
         status: InvitationStatus.PENDING,
       },
-      include: {
-        workspace: {
-          select: { id: true, name: true, slug: true },
-        },
-      },
     });
+
+    const invitation = existingPending
+      ? await this.prisma.workspaceInvitation.update({
+          where: { id: existingPending.id },
+          data: {
+            inviterId,
+            tokenHash,
+            role: dto.role || existingPending.role,
+            expiresAt,
+          },
+          include: {
+            workspace: {
+              select: { id: true, name: true, slug: true },
+            },
+          },
+        })
+      : await this.prisma.workspaceInvitation.create({
+          data: {
+            workspaceId,
+            inviterId,
+            email,
+            tokenHash,
+            role: dto.role || WorkspaceRole.MEMBER,
+            expiresAt,
+            status: InvitationStatus.PENDING,
+          },
+          include: {
+            workspace: {
+              select: { id: true, name: true, slug: true },
+            },
+          },
+        });
 
     await this.prisma.auditLog.create({
       data: {
         workspaceId,
         actorId: inviterId,
-        action: "INVITATION_CREATE",
+        action: existingPending ? "INVITATION_RESEND" : "INVITATION_CREATE",
         targetId: invitation.id,
         targetType: "INVITATION",
         metadata: { email, role: invitation.role },
@@ -83,15 +107,20 @@ export class InvitationsService {
       select: { displayName: true },
     });
 
+    let emailDelivered = false;
+    let emailProvider: string | undefined;
     if (this.emailService) {
-      this.emailService
+      const emailResult = await this.emailService
         .sendInvitationEmail(
           email,
           invitation.workspace.name,
           inviter?.displayName || "A teammate",
           rawToken,
+          workspaceId,
         )
-        .catch(() => {});
+        .catch(() => ({ delivered: false, provider: "console" as const }));
+      emailDelivered = emailResult.delivered;
+      emailProvider = emailResult.provider;
     }
 
     return {
@@ -100,6 +129,83 @@ export class InvitationsService {
       role: invitation.role,
       expiresAt: invitation.expiresAt,
       token: rawToken, // Expose token to client for invite link creation
+      resent: Boolean(existingPending),
+      emailDelivered,
+      emailProvider,
+    };
+  }
+
+  async resendInvitation(
+    workspaceId: string,
+    actorId: string,
+    invitationId: string,
+  ) {
+    const invitation = await this.prisma.workspaceInvitation.findUnique({
+      where: { id: invitationId },
+      include: {
+        workspace: { select: { id: true, name: true, slug: true } },
+      },
+    });
+    if (!invitation || invitation.workspaceId !== workspaceId) {
+      throw new NotFoundException("Invitation not found");
+    }
+    if (invitation.status !== InvitationStatus.PENDING) {
+      throw new BadRequestException(
+        `Cannot resend invitation with status: ${invitation.status}`,
+      );
+    }
+
+    const rawToken = uuidv4() + "-" + crypto.randomBytes(32).toString("hex");
+    const tokenHash = this.hashToken(rawToken);
+    const expiresAt = new Date(
+      Date.now() + INVITATION_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
+    );
+
+    const updated = await this.prisma.workspaceInvitation.update({
+      where: { id: invitation.id },
+      data: { tokenHash, expiresAt },
+    });
+
+    const inviter = await this.prisma.user.findUnique({
+      where: { id: actorId },
+      select: { displayName: true },
+    });
+
+    let emailDelivered = false;
+    let emailProvider: string | undefined;
+    if (this.emailService) {
+      const emailResult = await this.emailService
+        .sendInvitationEmail(
+          invitation.email,
+          invitation.workspace.name,
+          inviter?.displayName || "A teammate",
+          rawToken,
+          workspaceId,
+        )
+        .catch(() => ({ delivered: false, provider: "console" as const }));
+      emailDelivered = emailResult.delivered;
+      emailProvider = emailResult.provider;
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        workspaceId,
+        actorId,
+        action: "INVITATION_RESEND",
+        targetId: invitation.id,
+        targetType: "INVITATION",
+        metadata: { email: invitation.email, role: invitation.role },
+      },
+    });
+
+    return {
+      id: updated.id,
+      email: updated.email,
+      role: updated.role,
+      expiresAt: updated.expiresAt,
+      token: rawToken,
+      emailDelivered,
+      emailProvider,
     };
   }
 

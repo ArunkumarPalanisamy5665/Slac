@@ -98,7 +98,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
           <Button
             type="submit"
             disabled={loading || !url.trim()}
-            className="bg-[#4A154B] hover:bg-[#3F0E40] text-white flex items-center gap-1.5"
+            className="bg-[#4F46E5] hover:bg-[#0F172A] text-white flex items-center gap-1.5"
           >
             <Link2 className="w-4 h-4" />
             <span>Share Link</span>

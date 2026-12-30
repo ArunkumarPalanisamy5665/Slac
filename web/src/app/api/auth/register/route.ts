@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldSetSecureCookie } from "../../../../lib/auth-cookies";
 
-const BACKEND_URL =
-  process.env.INTERNAL_BACKEND_URL ||
-  process.env.NEXT_PUBLIC_BACKEND_URL ||
-  "http://localhost:3000";
+import { getBackendUrl } from "../../../../lib/env";
+
+const BACKEND_URL = getBackendUrl();
 
 export async function POST(req: NextRequest) {
   try {

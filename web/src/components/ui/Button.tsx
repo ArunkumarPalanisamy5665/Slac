@@ -27,7 +27,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary:
-        "bg-[#4A154B] hover:bg-[#611F69] text-white focus:ring-[#4A154B] shadow-sm",
+        "bg-indigo-600 hover:bg-indigo-700 text-white focus:ring-indigo-500 shadow-sm",
       secondary:
         "bg-slate-800 hover:bg-slate-700 text-white focus:ring-slate-700",
       outline:

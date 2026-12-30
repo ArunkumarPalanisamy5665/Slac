@@ -314,7 +314,7 @@ export default function ConversationChatPage() {
     }
     const fallback = conversation.participants.find((p: any) => (p.user?.id || p.userId) !== user?.id);
     return fallback || conversation.participants[0];
-  }, [conversation?.participants, user?.id, user?.email]);
+  }, [conversation, user]);
 
   const otherUser = otherParticipant?.user || otherParticipant;
   const otherUserId = otherUser?.id || otherParticipant?.userId;

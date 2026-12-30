@@ -256,7 +256,7 @@ export const EmojiGifPicker: React.FC<EmojiGifPickerProps> = ({
             onClick={() => setActiveTab("emoji")}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "emoji"
-                ? "bg-white dark:bg-slate-700 text-[#4A154B] dark:text-purple-300 shadow-xs"
+                ? "bg-white dark:bg-slate-700 text-[#4F46E5] dark:text-purple-300 shadow-xs"
                 : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -267,7 +267,7 @@ export const EmojiGifPicker: React.FC<EmojiGifPickerProps> = ({
             onClick={() => setActiveTab("gif")}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "gif"
-                ? "bg-white dark:bg-slate-700 text-[#4A154B] dark:text-purple-300 shadow-xs"
+                ? "bg-white dark:bg-slate-700 text-[#4F46E5] dark:text-purple-300 shadow-xs"
                 : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -296,7 +296,7 @@ export const EmojiGifPicker: React.FC<EmojiGifPickerProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search emojis..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/80 border-none text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#4A154B] dark:focus:ring-purple-400"
+                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/80 border-none text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#4F46E5] dark:focus:ring-purple-400"
               />
             </div>
           </div>
@@ -366,7 +366,7 @@ export const EmojiGifPicker: React.FC<EmojiGifPickerProps> = ({
                 value={gifQuery}
                 onChange={(e) => setGifQuery(e.target.value)}
                 placeholder="Search GIPHY GIFs..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/80 border-none text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#4A154B] dark:focus:ring-purple-400"
+                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/80 border-none text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#4F46E5] dark:focus:ring-purple-400"
               />
             </div>
           </div>
@@ -383,7 +383,7 @@ export const EmojiGifPicker: React.FC<EmojiGifPickerProps> = ({
                 }}
                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   selectedTag === tag && !gifQuery
-                    ? "bg-[#4A154B] text-white"
+                    ? "bg-[#4F46E5] text-white"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
                 }`}
               >
@@ -396,7 +396,7 @@ export const EmojiGifPicker: React.FC<EmojiGifPickerProps> = ({
           <div className="flex-1 overflow-y-auto p-2 custom-scrollbar">
             {loadingGifs ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-xs text-slate-400">
-                <Loader2 className="w-5 h-5 animate-spin text-[#4A154B] dark:text-purple-400" />
+                <Loader2 className="w-5 h-5 animate-spin text-[#4F46E5] dark:text-purple-400" />
                 <span>Loading trending GIFs...</span>
               </div>
             ) : gifs.length === 0 ? (
